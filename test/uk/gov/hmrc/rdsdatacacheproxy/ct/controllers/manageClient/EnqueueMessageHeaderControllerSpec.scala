@@ -27,7 +27,6 @@ import play.api.mvc.Result
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.rdsdatacacheproxy.base.SpecBase
-import uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.manageClient.EnqueueMessageHeaderController
 import uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.manageClient.EnqueueHelper
 import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.EnqueueMessageHeaderRequest
 import uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient.EnqueueMessageHeaderService

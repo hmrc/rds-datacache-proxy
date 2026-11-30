@@ -25,7 +25,6 @@ import org.scalatest.matchers.should.Matchers
 import play.api.db.Database
 import uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.manageClient.EnqueueHelper
 import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.EnqueueMessageHeaderRequest
-import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.manageClient.EnqueueMessageHeaderRepositoryImpl
 
 import java.sql.{CallableStatement, ResultSet}
 import scala.concurrent.ExecutionContext.Implicits.global

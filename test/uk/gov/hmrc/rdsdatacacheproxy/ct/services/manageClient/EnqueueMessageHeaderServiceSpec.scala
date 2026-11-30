@@ -25,7 +25,6 @@ import org.scalatestplus.mockito.MockitoSugar
 import uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.manageClient.EnqueueHelper
 import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.EnqueueMessageHeaderRequest
 import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.manageClient.EnqueueMessageHeaderRepository
-import uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient.EnqueueMessageHeaderService
 
 import scala.concurrent.Future
 
