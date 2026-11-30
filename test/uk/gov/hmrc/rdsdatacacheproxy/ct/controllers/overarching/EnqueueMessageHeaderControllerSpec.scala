@@ -46,11 +46,11 @@ class EnqueueMessageHeaderControllerSpec extends SpecBase with MockitoSugar with
   }
 
   val validRequest = EnqueueMessageHeaderRequest(
-      sender = "Portal",
-      queue = "AGTAUTH",
-      replyQueue = "",
-      correlationId = "",
-      filter = "RemoveClient"
+    sender        = "Portal",
+    queue         = "AGTAUTH",
+    replyQueue    = "",
+    correlationId = "",
+    filter        = "RemoveClient"
   )
 
   "EnqueueMessageHeaderController" - {
@@ -63,7 +63,7 @@ class EnqueueMessageHeaderControllerSpec extends SpecBase with MockitoSugar with
       val result: Future[Result] =
         controller.enqueueMessageHeader()(req)
 
-      status(result)        shouldBe OK
+      status(result) shouldBe OK
       contentType(result) mustBe Some(JSON)
       contentAsJson(result) shouldBe Json.toJson(enqueue)
       verify(mockService).enqueueMessageHeader(eqTo(validRequest))
@@ -78,8 +78,7 @@ class EnqueueMessageHeaderControllerSpec extends SpecBase with MockitoSugar with
       val result: Future[Result] =
         controller.enqueueMessageHeader()(req)
 
-
-      status(result)      shouldBe INTERNAL_SERVER_ERROR
+      status(result) shouldBe INTERNAL_SERVER_ERROR
       contentType(result) mustBe Some(JSON)
       verify(mockService).enqueueMessageHeader(eqTo(validRequest))
     }

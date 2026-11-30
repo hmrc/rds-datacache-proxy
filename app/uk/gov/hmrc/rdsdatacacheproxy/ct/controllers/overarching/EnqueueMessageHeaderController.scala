@@ -28,11 +28,11 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class EnqueueMessageHeaderController @Inject() (
-                                                 authorise: AuthAction,
-                                                 service: EnqueueMessageHeaderService,
-                                                 cc: ControllerComponents
-                                               ) (implicit ec: ExecutionContext)
-  extends BackendController(cc)
+  authorise: AuthAction,
+  service: EnqueueMessageHeaderService,
+  cc: ControllerComponents
+)(implicit ec: ExecutionContext)
+    extends BackendController(cc)
     with Logging {
 
   def enqueueMessageHeader(): Action[JsValue] = authorise(parse.json).async { implicit request =>

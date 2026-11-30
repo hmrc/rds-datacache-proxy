@@ -19,8 +19,8 @@ package uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching
 import play.api.libs.json.{Json, OFormat}
 
 case class Enqueue(
-                    messageID: Int
-                  )
+  messageID: Int
+)
 
 object Enqueue {
   implicit val format: OFormat[Enqueue] = Json.format[Enqueue]

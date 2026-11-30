@@ -25,10 +25,10 @@ import scala.concurrent.Future
 
 class EnqueueMessageHeaderService @Inject() (enqueueMessageHeaderRepository: EnqueueMessageHeaderRepository) extends Logging {
 
- def enqueueMessageHeader(request: EnqueueMessageHeaderRequest): Future[Enqueue] = {
-   logger.info(
-     s"Calling Enqueue Message Header Repository"
-   )
-   enqueueMessageHeaderRepository.enqueueMessageHeader(request)
- }
+  def enqueueMessageHeader(request: EnqueueMessageHeaderRequest): Future[Enqueue] = {
+    logger.info(
+      s"Calling Enqueue Message Header Repository"
+    )
+    enqueueMessageHeaderRepository.enqueueMessageHeader(request)
+  }
 }

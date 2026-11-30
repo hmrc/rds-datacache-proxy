@@ -39,11 +39,11 @@ class EnqueueMessageHeaderServiceSpec extends AnyFreeSpec with Matchers with Sca
   }
 
   val validRequest = EnqueueMessageHeaderRequest(
-    sender = "Portal",
-    queue = "AGTAUTH",
-    replyQueue = "",
+    sender        = "Portal",
+    queue         = "AGTAUTH",
+    replyQueue    = "",
     correlationId = "",
-    filter = "RemoveClient"
+    filter        = "RemoveClient"
   )
 
   "EnqueueMessageHeaderService" - {

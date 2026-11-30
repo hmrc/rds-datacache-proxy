@@ -16,7 +16,6 @@
 
 package uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.overarching
 
-
 import com.google.inject.ImplementedBy
 import play.api.Logging
 import play.api.db.{Database, NamedDatabase}
@@ -26,23 +25,21 @@ import java.sql.Types
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
-
 @ImplementedBy(classOf[EnqueueMessageHeaderRepositoryImpl])
 trait EnqueueMessageHeaderRepository {
   def enqueueMessageHeader(request: EnqueueMessageHeaderRequest): Future[Enqueue]
 }
 
-class EnqueueMessageHeaderRepositoryImpl @Inject()(
-                                                    @NamedDatabase("cis") db: Database
-                                                  )(implicit ec: ExecutionContext)
-  extends EnqueueMessageHeaderRepository
+class EnqueueMessageHeaderRepositoryImpl @Inject() (
+  @NamedDatabase("cis") db: Database
+)(implicit ec: ExecutionContext)
+    extends EnqueueMessageHeaderRepository
     with Logging {
 
   override def enqueueMessageHeader(request: EnqueueMessageHeaderRequest): Future[Enqueue] = {
-  Future {
-    db.withConnection {
-      connect  =>
-        val cs = connect .prepareCall("{call udas_queue.enqueue_message_header(?, ?, ?, ?, ?, ?)}")
+    Future {
+      db.withConnection { connect =>
+        val cs = connect.prepareCall("{call udas_queue.enqueue_message_header(?, ?, ?, ?, ?, ?)}")
 
         try {
           cs.setString(1, request.sender)
@@ -60,8 +57,8 @@ class EnqueueMessageHeaderRepositoryImpl @Inject()(
         } finally {
           cs.close()
         }
+      }
     }
-  }
 
   }
 

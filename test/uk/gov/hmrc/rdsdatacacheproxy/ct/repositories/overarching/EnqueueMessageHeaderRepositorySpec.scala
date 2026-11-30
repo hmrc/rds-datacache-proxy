@@ -54,11 +54,11 @@ class EnqueueMessageHeaderRepositorySpec extends AnyFreeSpec with Matchers with 
   }
 
   val validRequest = EnqueueMessageHeaderRequest(
-    sender = "Portal",
-    queue = "AGTAUTH",
-    replyQueue = "",
+    sender        = "Portal",
+    queue         = "AGTAUTH",
+    replyQueue    = "",
     correlationId = "",
-    filter = "RemoveClient"
+    filter        = "RemoveClient"
   )
 
   "enqueueMessageHeader" - {
