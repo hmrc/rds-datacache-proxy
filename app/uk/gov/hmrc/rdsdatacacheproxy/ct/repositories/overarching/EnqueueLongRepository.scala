@@ -57,7 +57,7 @@ class EnqueueLongRepositoryImpl @Inject() (
                     ): Future[Enqueue] = {
     Future {
       db.withConnection { connect =>
-        val sp = connect.prepareCall("{call udas_queue.enqueue_long(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")
+        val sp = connect.prepareCall("{call udas_queue.enqueue_number(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")
 
         try {
           sp.setLong(1, messageIdIn)

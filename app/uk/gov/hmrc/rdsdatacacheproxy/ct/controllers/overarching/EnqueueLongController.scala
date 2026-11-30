@@ -17,16 +17,16 @@
 package uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.overarching
 
 import play.api.Logging
-import play.api.libs.json.Json
+import play.api.libs.json.{JsError, JsValue, Json}
 import play.api.mvc.Results.InternalServerError
-import play.api.mvc.{Action, AnyContent, ControllerComponents, Result}
+import play.api.mvc.{Action, ControllerComponents, Result}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import uk.gov.hmrc.rdsdatacacheproxy.actions.AuthAction
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.Enqueue
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.services.overarching.EnqueueLongService
 
 import javax.inject.Inject
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 class EnqueueLongController @Inject() (
   authorise: AuthAction,
@@ -36,24 +36,30 @@ class EnqueueLongController @Inject() (
     extends BackendController(cc)
     with Logging {
 
-  def getEnqueueLong(messageIdIn: Long,
-                     sender: String,
-                     queue: String,
-                     replyQueue: String,
-                     correlationId: String,
-                     filter: String,
-                     key: String,
-                     dataType: Int,
-                     numberValue: Int
-                    ): Action[AnyContent] = authorise.async { implicit request =>
-    enqueueLongService
-      .getEnqueueLong(messageIdIn, sender, queue, replyQueue, correlationId, filter, key, dataType, numberValue)
-      .map { enqueueLong =>
-        Ok(Json.toJson(enqueueLong))
-      }
-      .recover { case ex: Exception =>
-        logger.error("Error while retrieving enqueue long", ex)
-        InternalServerError(Json.obj("error" -> "Failed to retrieve enqueue long"))
-      }
+  def getEnqueueLong: Action[JsValue] = authorise(parse.json).async { implicit request =>
+    request.body
+      .validate[EnqueueRequest]
+      .fold(
+        errs => Future.successful(BadRequest(Json.obj("message" -> "Invalid Json", "errors" -> JsError.toJson(errs)))),
+        req =>
+          enqueueLongService
+            .getEnqueueLong(req.messageIdIn,
+                            req.sender,
+                            req.queue,
+                            req.replyQueue,
+                            req.correlationId,
+                            req.filter,
+                            req.key,
+                            req.dataType,
+                            req.numberValue
+                           )
+            .map { enqueue =>
+              Ok(Json.toJson(enqueue))
+            }
+            .recover { case ex: Exception =>
+              logger.error("Error while retrieving enqueue long", ex)
+              InternalServerError(Json.obj("error" -> "Failed to retrieve enqueue long"))
+            }
+      )
   }
 }
