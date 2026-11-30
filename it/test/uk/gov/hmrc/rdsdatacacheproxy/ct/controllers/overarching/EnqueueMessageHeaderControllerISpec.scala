@@ -23,8 +23,8 @@ import play.api.{Application, inject}
 import play.api.http.Status.*
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.{JsValue, Json}
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueMessageHeaderRequest}
-import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.overarching.EnqueueMessageHeaderRepository
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{Enqueue, EnqueueMessageHeaderRequest}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.manageClient.EnqueueMessageHeaderRepository
 import uk.gov.hmrc.rdsdatacacheproxy.itutil.{ApplicationWithWiremock, AuthStub}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.stub.overarching.EnqueueMessageHeaderStubData
 

@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-package uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.overarching
+package uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.manageClient
 
 import com.google.inject.ImplementedBy
 import play.api.Logging
 import play.api.db.{Database, NamedDatabase}
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueMessageHeaderRequest}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{Enqueue, EnqueueMessageHeaderRequest}
 
 import java.sql.Types
 import javax.inject.Inject

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package uk.gov.hmrc.rdsdatacacheproxy.ct.services.overarching
+package uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient
 
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{times, verify, when}
@@ -22,9 +22,10 @@ import org.scalatest.concurrent.ScalaFutures
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatestplus.mockito.MockitoSugar
-import uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.overarching.EnqueueHelper
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.EnqueueMessageHeaderRequest
-import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.overarching.EnqueueMessageHeaderRepository
+import uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.manageClient.EnqueueHelper
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.EnqueueMessageHeaderRequest
+import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.manageClient.EnqueueMessageHeaderRepository
+import uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient.EnqueueMessageHeaderService
 
 import scala.concurrent.Future
 

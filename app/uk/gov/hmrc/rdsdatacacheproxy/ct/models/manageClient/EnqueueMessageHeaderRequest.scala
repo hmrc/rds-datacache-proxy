@@ -14,14 +14,23 @@
  * limitations under the License.
  */
 
-package uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching
+package uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient
 
-import play.api.libs.json.{Json, OFormat}
+import play.api.libs.json.*
 
-case class Enqueue(
-  messageID: Int
+final case class EnqueueMessageHeaderRequest(
+  sender: String,
+  queue: String,
+  replyQueue: String,
+  correlationId: String,
+  filter: String
 )
 
-object Enqueue {
-  implicit val format: OFormat[Enqueue] = Json.format[Enqueue]
+object EnqueueMessageHeaderRequest {
+  private val reads: Reads[EnqueueMessageHeaderRequest] = Json
+    .reads[EnqueueMessageHeaderRequest]
+
+  private val writes: OWrites[EnqueueMessageHeaderRequest] = Json.writes[EnqueueMessageHeaderRequest]
+
+  given OFormat[EnqueueMessageHeaderRequest] = OFormat(reads, writes)
 }

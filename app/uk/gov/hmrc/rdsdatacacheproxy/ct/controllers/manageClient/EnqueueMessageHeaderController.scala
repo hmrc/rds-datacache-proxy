@@ -14,15 +14,15 @@
  * limitations under the License.
  */
 
-package uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.overarching
+package uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.manageClient
 
 import play.api.Logging
 import play.api.libs.json.{JsError, JsValue, Json}
 import play.api.mvc.{Action, ControllerComponents}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import uk.gov.hmrc.rdsdatacacheproxy.actions.AuthAction
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.EnqueueMessageHeaderRequest
-import uk.gov.hmrc.rdsdatacacheproxy.ct.services.overarching.EnqueueMessageHeaderService
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.EnqueueMessageHeaderRequest
+import uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient.EnqueueMessageHeaderService
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}

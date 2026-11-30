@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-package uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.overarching
+package uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.manageClient
 
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.Enqueue
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.Enqueue
 
 trait EnqueueHelper {
 

@@ -51,4 +51,4 @@ GET        /clients-by-agent-own-ref/:irAgentId/:credentialId/:clientId         
 GET        /clients-by-utr/:irAgentReference/:credentialId/:utr                    uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.manageClient.GetClientsByUtrController.getClientsByUtr(irAgentReference: String, credentialId: String, utr: String)
 
 # Overarching Routes
-POST        /enqueue-message-header                                         uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.overarching.EnqueueMessageHeaderController.enqueueMessageHeader()
+POST        /enqueue-message-header                                         uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.manageClient.EnqueueMessageHeaderController.enqueueMessageHeader()

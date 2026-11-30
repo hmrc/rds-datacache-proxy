@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.overarching
+package uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.manageClient
 
 import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.*
@@ -22,14 +22,15 @@ import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.matchers.should.Matchers.{should, shouldBe}
 import org.scalatestplus.mockito.MockitoSugar
-import play.api.mvc.Result
-import play.api.test.Helpers.*
 import play.api.libs.json.*
+import play.api.mvc.Result
 import play.api.test.FakeRequest
+import play.api.test.Helpers.*
 import uk.gov.hmrc.rdsdatacacheproxy.base.SpecBase
-import uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.overarching.EnqueueHelper
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.EnqueueMessageHeaderRequest
-import uk.gov.hmrc.rdsdatacacheproxy.ct.services.overarching.EnqueueMessageHeaderService
+import uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.manageClient.EnqueueMessageHeaderController
+import uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.manageClient.EnqueueHelper
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.EnqueueMessageHeaderRequest
+import uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient.EnqueueMessageHeaderService
 
 import scala.concurrent.Future
 
