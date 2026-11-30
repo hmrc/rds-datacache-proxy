@@ -69,6 +69,22 @@ class EnqueueMessageHeaderControllerSpec extends SpecBase with MockitoSugar with
       verify(mockService).enqueueMessageHeader(eqTo(validRequest))
     }
 
+    "returns 400 BadRequest with error payload when JSON is invalid" in new Setup {
+      val badJson: JsObject = Json.obj("instanceId" -> "abc-123")
+
+      val req: FakeRequest[JsValue] = makeJsonRequest(Json.toJson(badJson))
+      val res: Future[Result] = controller.enqueueMessageHeader()(req)
+
+      status(res) mustBe BAD_REQUEST
+      contentType(res) mustBe Some(JSON)
+
+      val body: JsValue = contentAsJson(res)
+      (body \ "message").as[String] mustBe "Invalid Json"
+      (body \ "errors").isDefined mustBe true
+
+      verifyNoInteractions(mockService)
+    }
+
     "return 500 when repository call fails" in new Setup {
       when(mockService.enqueueMessageHeader(validRequest))
         .thenReturn(Future.failed(new RuntimeException("Error")))
