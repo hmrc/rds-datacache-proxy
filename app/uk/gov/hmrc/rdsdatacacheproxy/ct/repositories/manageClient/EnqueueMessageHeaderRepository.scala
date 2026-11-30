@@ -31,7 +31,7 @@ trait EnqueueMessageHeaderRepository {
 }
 
 class EnqueueMessageHeaderRepositoryImpl @Inject() (
-  @NamedDatabase("cis") db: Database
+  @NamedDatabase("ct-core") db: Database
 )(implicit ec: ExecutionContext)
     extends EnqueueMessageHeaderRepository
     with Logging {
