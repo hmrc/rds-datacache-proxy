@@ -16,11 +16,23 @@
 
 package uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.overarching
 
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.Enqueue
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueLongRequest}
 
 trait EnqueueHelper {
 
   val enqueue: Enqueue = Enqueue(
     messageID = 100
+  )
+
+  val enqueueLongRequest = EnqueueLongRequest(
+    messageIdIn   = 12345,
+    sender        = "sender1",
+    queue         = "queue1",
+    replyQueue    = "replyQueue1",
+    correlationId = "correlationId1",
+    filter        = "filter1",
+    key           = "key1",
+    dataType      = 1,
+    numberValue   = 1010
   )
 }

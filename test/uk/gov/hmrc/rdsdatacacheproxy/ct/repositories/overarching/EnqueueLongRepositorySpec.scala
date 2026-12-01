@@ -59,7 +59,7 @@ class EnqueueLongRepositorySpec extends AnyFreeSpec with Matchers with BeforeAnd
       val result = repo.getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010).futureValue
       result shouldBe enqueue
 
-      verify(mockConnection).prepareCall("{call udas_queue.enqueue_long(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")
+      verify(mockConnection).prepareCall("{call udas_queue.enqueue_number(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")
 
       verify(mockCS).setLong(1, 12345)
       verify(mockCS).setString(2, "sender1")

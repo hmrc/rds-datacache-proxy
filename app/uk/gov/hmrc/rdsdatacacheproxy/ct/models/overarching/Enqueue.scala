@@ -16,9 +16,9 @@
 
 package uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching
 
-import play.api.libs.json.{Json, OFormat}
+import play.api.libs.json.*
 
-case class EnqueueRequest(
+case class EnqueueLongRequest(
   messageIdIn: Long,
   sender: String,
   queue: String,
@@ -30,8 +30,13 @@ case class EnqueueRequest(
   numberValue: Int
 )
 
-object EnqueueRequest {
-  implicit val format: OFormat[EnqueueRequest] = Json.format[EnqueueRequest]
+object EnqueueLongRequest {
+  private val reads: Reads[EnqueueLongRequest] = Json
+    .reads[EnqueueLongRequest]
+
+  private val writes: OWrites[EnqueueLongRequest] = Json.writes[EnqueueLongRequest]
+
+  given OFormat[EnqueueLongRequest] = OFormat(reads, writes)
 }
 
 case class Enqueue(

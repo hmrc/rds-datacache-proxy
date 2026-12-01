@@ -20,7 +20,8 @@ import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.must.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import play.api.Application
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK, UNAUTHORIZED}
+import play.api.http.Status.*
+import play.api.libs.json.Json
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.Enqueue
@@ -46,14 +47,14 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
       )
       .build()
 
-  private final val endpoint = "/corporation-tax"
+  private final val endpoint = "/corporation-tax/enqueue-long"
 
   "GET /corporation-tax/enqueue-long" should {
 
     "return 200 and enqueue long" in {
       AuthStub.authorised()
 
-      val response = get(s"$endpoint/enqueue-long/12345/sender1/queue1/replyQueue1/correlationId1/filter1/key1/1/1010").futureValue
+      val response = post(endpoint, validJson).futureValue
 
       response.status mustBe OK
       response.contentType mustBe "application/json"
@@ -61,20 +62,47 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
       response.json.as[Enqueue] mustBe EnqueueStubData.enqueue
     }
 
-    "return 500 when stub fails" in {
+    "return 400 when request is missing required fields" in {
       AuthStub.authorised()
 
-      val response = get(s"$endpoint/enqueue-long/67890/senderNA/queueNA/replyQueueNA/correlationIdNA/filterNA/keyNA/2/2020").futureValue
+      val missingFieldsEnqueueLongRequest = Json.obj(
+        "messageIdIn" -> "12345",
+        "sender" -> "sender1",
+        "queue" -> "queue1",
+        "replyQueue" -> "replyQueue1",
+        "correlationId" -> "correlationId1",
+        "filter" -> "filter1",
+        "key" -> "key1"
+      )
 
-      response.status mustBe INTERNAL_SERVER_ERROR
+      val response = post(endpoint, missingFieldsEnqueueLongRequest).futureValue
+
+      response.status mustBe BAD_REQUEST
+      (response.json \ "message").as[String].toLowerCase must include("invalid json")
     }
 
     "return 401 when unauthorised" in {
       AuthStub.unauthorised()
 
-      val response = get(s"$endpoint/enqueue-long/111213/senderNON/queueNON/replyQueueNON/correlationIdNON/filterNON/keyNON/3/3030").futureValue
+      val response = post(endpoint, EnqueueStubData.enqueueLongRequest).futureValue
 
       response.status mustBe UNAUTHORIZED
+    }
+
+    "return 404 for incorrect endpoint" in {
+      AuthStub.authorised()
+
+      val response = post("/incorrect-endpoint", EnqueueStubData.enqueueLongRequest).futureValue
+
+      response.status mustBe NOT_FOUND
+    }
+
+    "return 500 when stub fails" in {
+      AuthStub.authorised()
+
+      val response = post(endpoint, EnqueueStubData.enqueueLongRequest).futureValue
+
+      response.status mustBe INTERNAL_SERVER_ERROR
     }
   }
 

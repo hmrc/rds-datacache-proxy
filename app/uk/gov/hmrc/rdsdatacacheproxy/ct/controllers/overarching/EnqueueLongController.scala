@@ -22,7 +22,7 @@ import play.api.mvc.Results.InternalServerError
 import play.api.mvc.{Action, ControllerComponents, Result}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import uk.gov.hmrc.rdsdatacacheproxy.actions.AuthAction
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueRequest}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueLongRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.services.overarching.EnqueueLongService
 
 import javax.inject.Inject
@@ -38,7 +38,7 @@ class EnqueueLongController @Inject() (
 
   def getEnqueueLong: Action[JsValue] = authorise(parse.json).async { implicit request =>
     request.body
-      .validate[EnqueueRequest]
+      .validate[EnqueueLongRequest]
       .fold(
         errs => Future.successful(BadRequest(Json.obj("message" -> "Invalid Json", "errors" -> JsError.toJson(errs)))),
         req =>

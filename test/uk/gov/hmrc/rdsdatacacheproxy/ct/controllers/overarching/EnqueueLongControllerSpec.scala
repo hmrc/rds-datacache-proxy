@@ -25,6 +25,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.mvc.Result
 import play.api.test.Helpers.*
 import play.api.libs.json.*
+import play.api.test.FakeRequest
 import uk.gov.hmrc.rdsdatacacheproxy.base.SpecBase
 import uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.overarching.EnqueueHelper
 import uk.gov.hmrc.rdsdatacacheproxy.ct.services.overarching.EnqueueLongService
@@ -36,6 +37,11 @@ class EnqueueLongControllerSpec extends SpecBase with MockitoSugar with EnqueueH
   private class Setup {
     val mockService: EnqueueLongService = mock[EnqueueLongService]
     val controller: EnqueueLongController = new EnqueueLongController(fakeAuthAction, mockService, cc)
+
+    def jsonRequest(body: JsValue): FakeRequest[JsValue] =
+      FakeRequest(POST, "/enqueue-long")
+        .withHeaders(CONTENT_TYPE -> JSON, ACCEPT -> JSON)
+        .withBody(body)
   }
 
   "EnqueueLongControllerSpec" - {
@@ -43,8 +49,9 @@ class EnqueueLongControllerSpec extends SpecBase with MockitoSugar with EnqueueH
       when(mockService.getEnqueueLong(any[Long], any[String], any[String], any[String], any[String], any[String], any[String], any[Int], any[Int]))
         .thenReturn(Future.successful(enqueue))
 
-      val result: Future[Result] =
-        controller.getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010)(fakeRequest)
+      val request: FakeRequest[JsValue] = jsonRequest(Json.toJson(enqueueLongRequest))
+
+      val result: Future[Result] = controller.getEnqueueLong()(request)
 
       status(result)        shouldBe OK
       contentType(result)   shouldBe Some("application/json")
@@ -56,12 +63,13 @@ class EnqueueLongControllerSpec extends SpecBase with MockitoSugar with EnqueueH
       when(mockService.getEnqueueLong(any[Long], any[String], any[String], any[String], any[String], any[String], any[String], any[Int], any[Int]))
         .thenReturn(Future.failed(new RuntimeException("Error")))
 
-      val result: Future[Result] =
-        controller.getEnqueueLong(65789, "sender2", "queue2", "replyQueue2", "correlationId2", "filter2", "key2", 2, 2020)(fakeRequest)
+      val request: FakeRequest[JsValue] = jsonRequest(Json.toJson(enqueueLongRequest))
+
+      val result: Future[Result] = controller.getEnqueueLong()(request)
 
       status(result)      shouldBe INTERNAL_SERVER_ERROR
       contentType(result) shouldBe Some("application/json")
-      verify(mockService).getEnqueueLong(65789, "sender2", "queue2", "replyQueue2", "correlationId2", "filter2", "key2", 2, 2020)
+      verify(mockService).getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010)
     }
 
   }
