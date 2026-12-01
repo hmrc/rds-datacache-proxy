@@ -25,7 +25,7 @@ import scala.concurrent.Future
 
 class EnqueueLongService @Inject() (enqueueLongRepository: EnqueueLongRepository) extends Logging {
 
-  def getEnqueueLong(messageIdIn: Long,
+  def getEnqueueLong(messageIdIn: Int,
                      sender: String,
                      queue: String,
                      replyQueue: String,

@@ -27,7 +27,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @ImplementedBy(classOf[EnqueueLongRepositoryImpl])
 trait EnqueueLongRepository {
-  def getEnqueueLong(messageIdIn: Long,
+  def getEnqueueLong(messageIdIn: Int,
                      sender: String,
                      queue: String,
                      replyQueue: String,
@@ -45,7 +45,7 @@ class EnqueueLongRepositoryImpl @Inject() (
     extends EnqueueLongRepository
     with Logging {
 
-  def getEnqueueLong(messageIdIn: Long,
+  def getEnqueueLong(messageIdIn: Int,
                      sender: String,
                      queue: String,
                      replyQueue: String,
@@ -60,7 +60,7 @@ class EnqueueLongRepositoryImpl @Inject() (
         val sp = connect.prepareCall("{call udas_queue.enqueue_number(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")
 
         try {
-          sp.setLong(1, messageIdIn)
+          sp.setInt(1, messageIdIn)
           sp.setString(2, sender)
           sp.setString(3, queue)
           sp.setString(4, replyQueue)

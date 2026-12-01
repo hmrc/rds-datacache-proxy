@@ -26,27 +26,19 @@ object EnqueueStubData {
     messageID = 100
   )
 
-  val validJson = Json.obj(
-    "sender"        -> "Portal",
-    "queue"     -> "AGTAUTH",
-    "replyQueue"    -> "",
-    "correlationId" -> "",
-    "filter"        -> "RemoveClient"
-  )
-
   val enqueueLongRequest = Json.obj(
-    "messageIdIn" -> "12345",
+    "messageIdIn" -> 12345,
     "sender" -> "sender1",
     "queue" -> "queue1",
     "replyQueue" -> "replyQueue1",
     "correlationId" -> "correlationId1",
     "filter" -> "filter1",
     "key" -> "key1",
-    "dataType" -> "1",
-    "numberValue" -> "1010"
+    "dataType" -> 1,
+    "numberValue" -> 1010
   )
 
-  def getEnqueue(messageIdIn: Long): Enqueue = {
+  def getEnqueue(messageIdIn: Int): Enqueue = {
     messageIdIn match {
       case 12345  => enqueue
       case _ => throw new RuntimeException("Downstream error")

@@ -61,7 +61,7 @@ class EnqueueLongRepositorySpec extends AnyFreeSpec with Matchers with BeforeAnd
 
       verify(mockConnection).prepareCall("{call udas_queue.enqueue_number(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")
 
-      verify(mockCS).setLong(1, 12345)
+      verify(mockCS).setInt(1, 12345)
       verify(mockCS).setString(2, "sender1")
       verify(mockCS).setString(3, "queue1")
       verify(mockCS).setString(4, "replyQueue1")

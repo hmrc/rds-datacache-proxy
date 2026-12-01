@@ -39,8 +39,8 @@ class EnqueueLongRepositoryISpec
 
   class EnqueueLongRepositoryStub extends EnqueueLongRepository {
 
-    override def getEnqueueLong(messageIdIn: Long, sender: String, queue: String, replyQueue: String, correlationId: String, filter: String, key: String, dataType: Int, numberValue: Int): Future[Enqueue] =
-      Future.successful(EnqueueStubData.getEnqueue(messageIdIn: Long))
+    override def getEnqueueLong(messageIdIn: Int, sender: String, queue: String, replyQueue: String, correlationId: String, filter: String, key: String, dataType: Int, numberValue: Int): Future[Enqueue] =
+      Future.successful(EnqueueStubData.getEnqueue(messageIdIn: Int))
   }
 
   override lazy val app: Application =

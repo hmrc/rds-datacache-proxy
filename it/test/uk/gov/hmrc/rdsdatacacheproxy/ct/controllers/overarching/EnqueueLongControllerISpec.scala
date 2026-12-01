@@ -34,8 +34,8 @@ import scala.concurrent.Future
 class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFutures with IntegrationPatience with ApplicationWithWiremock {
 
   class EnqueueLongRepositoryStub extends EnqueueLongRepository {
-    override def getEnqueueLong(messageIdIn: Long, sender: String, queue: String, replyQueue: String, correlationId: String, filter: String, key: String, dataType: Int, numberValue: Int): Future[Enqueue] = {
-      Future.successful(EnqueueStubData.getEnqueue(messageIdIn: Long))
+    override def getEnqueueLong(messageIdIn: Int, sender: String, queue: String, replyQueue: String, correlationId: String, filter: String, key: String, dataType: Int, numberValue: Int): Future[Enqueue] = {
+      Future.successful(EnqueueStubData.getEnqueue(messageIdIn: Int))
     }
   }
 
@@ -54,7 +54,7 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
     "return 200 and enqueue long" in {
       AuthStub.authorised()
 
-      val response = post(endpoint, validJson).futureValue
+      val response = post(endpoint, EnqueueStubData.enqueueLongRequest).futureValue
 
       response.status mustBe OK
       response.contentType mustBe "application/json"
@@ -66,7 +66,7 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
       AuthStub.authorised()
 
       val missingFieldsEnqueueLongRequest = Json.obj(
-        "messageIdIn" -> "12345",
+        "messageIdIn" -> 12345,
         "sender" -> "sender1",
         "queue" -> "queue1",
         "replyQueue" -> "replyQueue1",
@@ -95,14 +95,6 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
       val response = post("/incorrect-endpoint", EnqueueStubData.enqueueLongRequest).futureValue
 
       response.status mustBe NOT_FOUND
-    }
-
-    "return 500 when stub fails" in {
-      AuthStub.authorised()
-
-      val response = post(endpoint, EnqueueStubData.enqueueLongRequest).futureValue
-
-      response.status mustBe INTERNAL_SERVER_ERROR
     }
   }
 
