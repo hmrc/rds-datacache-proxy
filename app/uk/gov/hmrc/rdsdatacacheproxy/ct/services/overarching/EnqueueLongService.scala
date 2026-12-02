@@ -17,7 +17,7 @@
 package uk.gov.hmrc.rdsdatacacheproxy.ct.services.overarching
 
 import play.api.Logging
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.Enqueue
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueLongRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.overarching.EnqueueLongRepository
 
 import javax.inject.Inject
@@ -25,20 +25,11 @@ import scala.concurrent.Future
 
 class EnqueueLongService @Inject() (enqueueLongRepository: EnqueueLongRepository) extends Logging {
 
-  def getEnqueueLong(messageIdIn: Int,
-                     sender: String,
-                     queue: String,
-                     replyQueue: String,
-                     correlationId: String,
-                     filter: String,
-                     key: String,
-                     dataType: Int,
-                     numberValue: Int
-                    ): Future[Enqueue] = {
+  def getEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] = {
     logger.info(
-      s"Calling repository for messageIdIn: $messageIdIn, sender: $sender, queue: $queue, replyQueue: $replyQueue, correlationId: $correlationId, filter: $filter, key: $key, dataType: $dataType and numberValue: $numberValue"
+      s"Calling repository for messageIdIn: ${request.messageIdIn}, sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId}, filter: ${request.filter}, key: ${request.key}, dataType: ${request.dataType} and numberValue: ${request.numberValue}"
     )
 
-    enqueueLongRepository.getEnqueueLong(messageIdIn, sender, queue, replyQueue, correlationId, filter, key, dataType, numberValue)
+    enqueueLongRepository.getEnqueueLong(request)
   }
 }

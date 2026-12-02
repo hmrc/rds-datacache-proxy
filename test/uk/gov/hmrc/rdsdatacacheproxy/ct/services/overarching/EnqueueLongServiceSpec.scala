@@ -39,28 +39,28 @@ class EnqueueLongServiceSpec extends AnyFreeSpec with Matchers with ScalaFutures
 
   "EnqueueLongServiceSpec" - {
     "must return enqueue long" in new Setup {
-      when(mockRepo.getEnqueueLong(any[Int], any[String], any[String], any[String], any[String], any[String], any[String], any[Int], any[Int]))
+      when(mockRepo.getEnqueueLong(any()))
         .thenReturn(Future.successful(enqueue))
 
-      val result = service.getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010).futureValue
+      val result = service.getEnqueueLong(enqueueLongRequest).futureValue
 
       result mustBe enqueue
 
-      verify(mockRepo, times(1)).getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010)
+      verify(mockRepo, times(1)).getEnqueueLong(enqueueLongRequest)
     }
 
     "must propagate failure from repository" in new Setup {
       val exception = new RuntimeException("Error")
 
-      when(mockRepo.getEnqueueLong(any[Int], any[String], any[String], any[String], any[String], any[String], any[String], any[Int], any[Int]))
+      when(mockRepo.getEnqueueLong(any()))
         .thenReturn(Future.failed(exception))
 
       val result =
-        service.getEnqueueLong(67890, "senderNA", "queueNA", "replyQueueNA", "correlationIdNA", "filterNA", "keyNA", 2, 2020).failed.futureValue
+        service.getEnqueueLong(enqueueLongRequest).failed.futureValue
 
       result mustBe exception
 
-      verify(mockRepo, times(1)).getEnqueueLong(67890, "senderNA", "queueNA", "replyQueueNA", "correlationIdNA", "filterNA", "keyNA", 2, 2020)
+      verify(mockRepo, times(1)).getEnqueueLong(enqueueLongRequest)
     }
   }
 

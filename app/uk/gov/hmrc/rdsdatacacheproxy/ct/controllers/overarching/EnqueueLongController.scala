@@ -43,16 +43,7 @@ class EnqueueLongController @Inject() (
         errs => Future.successful(BadRequest(Json.obj("message" -> "Invalid Json", "errors" -> JsError.toJson(errs)))),
         req =>
           enqueueLongService
-            .getEnqueueLong(req.messageIdIn,
-                            req.sender,
-                            req.queue,
-                            req.replyQueue,
-                            req.correlationId,
-                            req.filter,
-                            req.key,
-                            req.dataType,
-                            req.numberValue
-                           )
+            .getEnqueueLong(req)
             .map { enqueue =>
               Ok(Json.toJson(enqueue))
             }

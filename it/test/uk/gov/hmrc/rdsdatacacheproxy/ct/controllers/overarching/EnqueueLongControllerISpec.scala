@@ -24,7 +24,7 @@ import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.Enqueue
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueLongRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.overarching.EnqueueLongRepository
 import uk.gov.hmrc.rdsdatacacheproxy.ct.stub.overarching.EnqueueStubData
 import uk.gov.hmrc.rdsdatacacheproxy.itutil.{ApplicationWithWiremock, AuthStub}
@@ -34,8 +34,8 @@ import scala.concurrent.Future
 class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFutures with IntegrationPatience with ApplicationWithWiremock {
 
   class EnqueueLongRepositoryStub extends EnqueueLongRepository {
-    override def getEnqueueLong(messageIdIn: Int, sender: String, queue: String, replyQueue: String, correlationId: String, filter: String, key: String, dataType: Int, numberValue: Int): Future[Enqueue] = {
-      Future.successful(EnqueueStubData.getEnqueue(messageIdIn: Int))
+    override def getEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] = {
+      Future.successful(EnqueueStubData.getEnqueue(request.messageIdIn: Int))
     }
   }
 
@@ -54,7 +54,7 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
     "return 200 and enqueue long" in {
       AuthStub.authorised()
 
-      val response = post(endpoint, EnqueueStubData.enqueueLongRequest).futureValue
+      val response = post(endpoint, EnqueueStubData.enqueueLongJsonRequest).futureValue
 
       response.status mustBe OK
       response.contentType mustBe "application/json"
@@ -84,7 +84,7 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
     "return 401 when unauthorised" in {
       AuthStub.unauthorised()
 
-      val response = post(endpoint, EnqueueStubData.enqueueLongRequest).futureValue
+      val response = post(endpoint, EnqueueStubData.enqueueLongJsonRequest).futureValue
 
       response.status mustBe UNAUTHORIZED
     }
@@ -92,7 +92,7 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
     "return 404 for incorrect endpoint" in {
       AuthStub.authorised()
 
-      val response = post("/incorrect-endpoint", EnqueueStubData.enqueueLongRequest).futureValue
+      val response = post("/incorrect-endpoint", EnqueueStubData.enqueueLongJsonRequest).futureValue
 
       response.status mustBe NOT_FOUND
     }

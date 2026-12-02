@@ -20,23 +20,14 @@ import com.google.inject.ImplementedBy
 import oracle.jdbc.OracleTypes
 import play.api.Logging
 import play.api.db.{Database, NamedDatabase}
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.Enqueue
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueLongRequest}
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 @ImplementedBy(classOf[EnqueueLongRepositoryImpl])
 trait EnqueueLongRepository {
-  def getEnqueueLong(messageIdIn: Int,
-                     sender: String,
-                     queue: String,
-                     replyQueue: String,
-                     correlationId: String,
-                     filter: String,
-                     key: String,
-                     dataType: Int,
-                     numberValue: Int
-                    ): Future[Enqueue]
+  def getEnqueueLong(request: EnqueueLongRequest): Future[Enqueue]
 }
 
 class EnqueueLongRepositoryImpl @Inject() (
@@ -45,30 +36,21 @@ class EnqueueLongRepositoryImpl @Inject() (
     extends EnqueueLongRepository
     with Logging {
 
-  def getEnqueueLong(messageIdIn: Int,
-                     sender: String,
-                     queue: String,
-                     replyQueue: String,
-                     correlationId: String,
-                     filter: String,
-                     key: String,
-                     dataType: Int,
-                     numberValue: Int
-                    ): Future[Enqueue] = {
+  def getEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] = {
     Future {
       db.withConnection { connect =>
         val sp = connect.prepareCall("{call udas_queue.enqueue_number(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")
 
         try {
-          sp.setInt(1, messageIdIn)
-          sp.setString(2, sender)
-          sp.setString(3, queue)
-          sp.setString(4, replyQueue)
-          sp.setString(5, correlationId)
-          sp.setString(6, filter)
-          sp.setString(7, key)
-          sp.setInt(8, dataType)
-          sp.setInt(9, numberValue)
+          sp.setInt(1, request.messageIdIn)
+          sp.setString(2, request.sender)
+          sp.setString(3, request.queue)
+          sp.setString(4, request.replyQueue)
+          sp.setString(5, request.correlationId)
+          sp.setString(6, request.filter)
+          sp.setString(7, request.key)
+          sp.setInt(8, request.dataType)
+          sp.setInt(9, request.numberValue)
 
           sp.registerOutParameter(10, OracleTypes.NUMERIC)
 

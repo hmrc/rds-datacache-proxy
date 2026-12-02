@@ -56,7 +56,7 @@ class EnqueueLongRepositorySpec extends AnyFreeSpec with Matchers with BeforeAnd
     "return enqueue long" in {
       when(mockCS.getInt(10)).thenReturn(100)
 
-      val result = repo.getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010).futureValue
+      val result = repo.getEnqueueLong(enqueueLongRequest).futureValue
       result shouldBe enqueue
 
       verify(mockConnection).prepareCall("{call udas_queue.enqueue_number(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")
@@ -81,7 +81,7 @@ class EnqueueLongRepositorySpec extends AnyFreeSpec with Matchers with BeforeAnd
     "return an exception and close the connection" in {
       when(mockCS.execute()).thenThrow(new RuntimeException("DB error"))
 
-      val ex = repo.getEnqueueLong(67890, "senderNA", "queueNA", "replyQueueNA", "correlationIdNA", "filterNA", "keyNA", 2, 2020).failed.futureValue
+      val ex = repo.getEnqueueLong(enqueueLongRequest).failed.futureValue
       ex.getMessage should include("DB error")
 
       verify(mockCS).close()

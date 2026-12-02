@@ -23,7 +23,7 @@ import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.Enqueue
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.overarching.{Enqueue, EnqueueLongRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.stub.overarching.EnqueueStubData
 import uk.gov.hmrc.rdsdatacacheproxy.itutil.ApplicationWithWiremock
 
@@ -39,8 +39,8 @@ class EnqueueLongRepositoryISpec
 
   class EnqueueLongRepositoryStub extends EnqueueLongRepository {
 
-    override def getEnqueueLong(messageIdIn: Int, sender: String, queue: String, replyQueue: String, correlationId: String, filter: String, key: String, dataType: Int, numberValue: Int): Future[Enqueue] =
-      Future.successful(EnqueueStubData.getEnqueue(messageIdIn: Int))
+    override def getEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] =
+      Future.successful(EnqueueStubData.getEnqueue(request.messageIdIn: Int))
   }
 
   override lazy val app: Application =
@@ -57,7 +57,7 @@ class EnqueueLongRepositoryISpec
 
     "return enqueue long" in {
 
-      val result = repo.getEnqueueLong(12345, "sender1", "queue1", "replyQueue1", "correlationId1", "filter1", "key1", 1, 1010).futureValue
+      val result = repo.getEnqueueLong(EnqueueStubData.enqueueLongRequest).futureValue
 
       result mustBe EnqueueStubData.enqueue
 
@@ -66,7 +66,7 @@ class EnqueueLongRepositoryISpec
     "return downstream failure from stub" in {
       val exception = intercept[RuntimeException] {
 
-        repo.getEnqueueLong(67890, "sender2", "queue2", "replyQueue2", "correlationId2", "filter2", "key2", 2, 2020).futureValue
+        repo.getEnqueueLong(EnqueueStubData.enqueueLongRequest.copy(messageIdIn = 67890)).futureValue
       }
 
       exception.getMessage must include("Downstream error")
