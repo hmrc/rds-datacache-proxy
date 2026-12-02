@@ -26,30 +26,30 @@ import scala.concurrent.{ExecutionContext, Future}
 
 trait MGDBusinessSearchDataSource {
   def getMGDBusinessSearch(
-                            regime: Regime,
-                            postCode: String,
-                            pageNo: Int,
-                            pageSize: Int
-                          ): Future[MGDBusinessSearch]
+    regime: Regime,
+    postCode: String,
+    pageNo: Int,
+    pageSize: Int
+  ): Future[MGDBusinessSearch]
 
 }
 
 @Singleton
 class MGDBusinessSearchDataCacheRepository @Inject() (
-                                                       @NamedDatabase("gambling") mgdDb: MGDDatabase,
-                                                       @NamedDatabase("gambling.gtr") gtrDb: GTRDatabase
-                                                     )(implicit
-                                                       ec: ExecutionContext
-                                                     ) extends MGDBusinessSearchDataSource
-  with RepositorySupport
-  with Logging {
+  @NamedDatabase("gambling") mgdDb: MGDDatabase,
+  @NamedDatabase("gambling.gtr") gtrDb: GTRDatabase
+)(implicit
+  ec: ExecutionContext
+) extends MGDBusinessSearchDataSource
+    with RepositorySupport
+    with Logging {
 
   override def getMGDBusinessSearch(
-                                     regime: Regime,
-                                     postCode: String,
-                                     pageNo: Int,
-                                     pageSize: Int
-                                   ): Future[MGDBusinessSearch] =
+    regime: Regime,
+    postCode: String,
+    pageNo: Int,
+    pageSize: Int
+  ): Future[MGDBusinessSearch] =
     Future {
       require(regime == Regime.MGD, "Only MGD regime is supported")
 
@@ -61,12 +61,12 @@ class MGDBusinessSearchDataCacheRepository @Inject() (
 
         try {
           cs.setString(1, postCode) // IN P_POSTCODE
-          cs.setInt(2, pageSize)    // IN P_ROWS_PER_PAGE
-          cs.setInt(3, pageNo)      // IN P_PAGE_NO
+          cs.setInt(2, pageSize) // IN P_ROWS_PER_PAGE
+          cs.setInt(3, pageNo) // IN P_PAGE_NO
 
           cs.registerOutParameter(4, oracle.jdbc.OracleTypes.CURSOR) // OUT P_ADDRESSES
-          cs.registerOutParameter(5, java.sql.Types.NUMERIC)       // OUT P_TOTAL_ROWS
-          cs.registerOutParameter(6, java.sql.Types.DATE)          // OUT P_SEARCH_DATE
+          cs.registerOutParameter(5, java.sql.Types.NUMERIC) // OUT P_TOTAL_ROWS
+          cs.registerOutParameter(6, java.sql.Types.DATE) // OUT P_SEARCH_DATE
 
           cs.execute()
 

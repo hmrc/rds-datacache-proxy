@@ -25,18 +25,18 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class MGDBusinessSearchService @Inject() (
-                                           repository: MGDBusinessSearchDataSource
-                                         )(implicit ec: ExecutionContext)
-  extends BaseService {
+  repository: MGDBusinessSearchDataSource
+)(implicit ec: ExecutionContext)
+    extends BaseService {
 
   def getMGDBusinessSearch(
-                            regime: String,
-                            rawPostCode: String,
-                            pageNo: Int,
-                            pageSize: Int
-                          )(implicit
-                            hc: HeaderCarrier
-                          ): Future[Either[StatementError, MGDBusinessSearch]] =
+    regime: String,
+    rawPostCode: String,
+    pageNo: Int,
+    pageSize: Int
+  )(implicit
+    hc: HeaderCarrier
+  ): Future[Either[StatementError, MGDBusinessSearch]] =
     withValidBusinessSearchParams(
       regime,
       rawPostCode.trim.toUpperCase,

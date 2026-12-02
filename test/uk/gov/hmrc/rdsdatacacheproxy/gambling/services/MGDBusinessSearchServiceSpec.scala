@@ -30,22 +30,22 @@ import scala.concurrent.Future
 final class MGDBusinessSearchServiceSpec extends SpecBase {
 
   private val repository = mock[MGDBusinessSearchDataSource]
-  private val service    = new MGDBusinessSearchService(repository)
+  private val service = new MGDBusinessSearchService(repository)
 
   override def beforeEach(): Unit = {
     super.beforeEach()
     reset(repository)
   }
 
-  private val validRegime        = Regime.MGD
+  private val validRegime = Regime.MGD
   private val lowercasePostCode = "sw1a 1aa "
   private val normalisedPostCode = "SW1A 1AA"
 
   "MGDBusinessSearchService#getMGDBusinessSearch" - {
 
     "return validResponseMGDBusinessSearch when repository succeeds AND normalise input (trim + uppercase) before calling repository" in {
-      when(repository.getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10))
-      ).thenReturn(Future.successful(validResponseMGDBusinessSearch))
+      when(repository.getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10)))
+        .thenReturn(Future.successful(validResponseMGDBusinessSearch))
 
       val result = service.getMGDBusinessSearch(validRegime.toString, lowercasePostCode, 1, 10).futureValue
 
@@ -78,7 +78,8 @@ final class MGDBusinessSearchServiceSpec extends SpecBase {
 
     "return MGDBusinessNotFound when repository returns no registered businesses" in {
       val emptyResponse = validResponseMGDBusinessSearch.copy(items = Seq.empty, totalRows = BigDecimal(0))
-      when(repository.getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10))).thenReturn(Future.successful(emptyResponse))
+      when(repository.getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10)))
+        .thenReturn(Future.successful(emptyResponse))
       val result = service.getMGDBusinessSearch(validRegime.toString, lowercasePostCode, 1, 10).futureValue
       result mustBe Left(MGDBusinessNotFound)
       verify(repository).getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10))

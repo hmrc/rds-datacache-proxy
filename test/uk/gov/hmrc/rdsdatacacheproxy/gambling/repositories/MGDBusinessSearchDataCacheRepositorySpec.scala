@@ -79,7 +79,7 @@ class MGDBusinessSearchDataCacheRepositorySpec extends AnyWordSpec with Matchers
         )
 
       val result = repository.getMGDBusinessSearch(Regime.MGD, postCode, 1, 10).futureValue
-      result           shouldBe validResponseMGDBusinessSearch
+      result            shouldBe validResponseMGDBusinessSearch
       result.items.size shouldBe 2
       result.totalRows  shouldBe BigDecimal(22)
       result.searchDate shouldBe Some(LocalDate.of(2026, 3, 31))
@@ -117,8 +117,8 @@ class MGDBusinessSearchDataCacheRepositorySpec extends AnyWordSpec with Matchers
 
       val result = repository.getMGDBusinessSearch(Regime.MGD, postCode, 1, 10).futureValue
       result shouldBe MGDBusinessSearch(
-        items = List(),
-        totalRows = BigDecimal(0),
+        items      = List(),
+        totalRows  = BigDecimal(0),
         searchDate = None
       )
 
@@ -158,8 +158,8 @@ class MGDBusinessSearchDataCacheRepositorySpec extends AnyWordSpec with Matchers
 
       val result = repository.getMGDBusinessSearch(Regime.MGD, postCode, 1, 10).futureValue
       result shouldBe MGDBusinessSearch(
-        items = List(),
-        totalRows = BigDecimal(0),
+        items      = List(),
+        totalRows  = BigDecimal(0),
         searchDate = Some(LocalDate.of(2026, 3, 31))
       )
 
@@ -190,7 +190,7 @@ class MGDBusinessSearchDataCacheRepositorySpec extends AnyWordSpec with Matchers
 
       s"reject unsupported $regime regime" in {
         val result = repository.getMGDBusinessSearch(regime, "SW1A 1AA", 1, 10).failed.futureValue
-        result shouldBe a[IllegalArgumentException]
+        result          shouldBe a[IllegalArgumentException]
         result.getMessage should include("Only MGD regime is supported")
 
         verifyNoInteractions(mgdMockConnection)

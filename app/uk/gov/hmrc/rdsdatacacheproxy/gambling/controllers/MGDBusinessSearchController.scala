@@ -27,26 +27,28 @@ import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
 class MGDBusinessSearchController @Inject() (authorise: AuthAction, service: MGDBusinessSearchService, cc: ControllerComponents)(implicit
-                                                                                                                                 ec: ExecutionContext
+  ec: ExecutionContext
 ) extends BackendController(cc)
-  with BaseController
-  with Logging {
+    with BaseController
+    with Logging {
 
   def getMGDBusinessSearch(
-                            regime: String,
-                            postCode: String,
-                            pageNo: Int,
-                            pageSize: Int
-                          ): Action[AnyContent] =
+    regime: String,
+    postCode: String,
+    pageNo: Int,
+    pageSize: Int
+  ): Action[AnyContent] =
     authorise.async { implicit request =>
-      service.getMGDBusinessSearch(
-        regime,
-        postCode,
-        pageNo,
-        pageSize
-      ).map {
-        case Right(mgdBusinessSearch) => Ok(Json.toJson(mgdBusinessSearch))
-        case Left(error)              => handleError(error)
-      }
+      service
+        .getMGDBusinessSearch(
+          regime,
+          postCode,
+          pageNo,
+          pageSize
+        )
+        .map {
+          case Right(mgdBusinessSearch) => Ok(Json.toJson(mgdBusinessSearch))
+          case Left(error)              => handleError(error)
+        }
     }
 }
