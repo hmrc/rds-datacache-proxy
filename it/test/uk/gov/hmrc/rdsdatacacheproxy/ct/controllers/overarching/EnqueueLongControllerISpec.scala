@@ -34,8 +34,8 @@ import scala.concurrent.Future
 class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFutures with IntegrationPatience with ApplicationWithWiremock {
 
   class EnqueueLongRepositoryStub extends EnqueueLongRepository {
-    override def getEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] = {
-      Future.successful(EnqueueStubData.getEnqueue(request.messageIdIn: Int))
+    override def postEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] = {
+      Future.successful(EnqueueStubData.postEnqueue(request.messageIdIn: Int))
     }
   }
 
@@ -49,7 +49,7 @@ class EnqueueLongControllerISpec extends AnyWordSpec with Matchers with ScalaFut
 
   private final val endpoint = "/corporation-tax/enqueue-long"
 
-  "GET /corporation-tax/enqueue-long" should {
+  "POST /corporation-tax/enqueue-long" should {
 
     "return 200 and enqueue long" in {
       AuthStub.authorised()

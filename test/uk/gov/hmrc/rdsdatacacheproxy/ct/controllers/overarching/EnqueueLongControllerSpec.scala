@@ -46,30 +46,30 @@ class EnqueueLongControllerSpec extends SpecBase with MockitoSugar with EnqueueH
 
   "EnqueueLongControllerSpec" - {
     "return a 200 and a successful response for enqueue long" in new Setup {
-      when(mockService.getEnqueueLong(any()))
+      when(mockService.postEnqueueLong(any()))
         .thenReturn(Future.successful(enqueue))
 
       val request: FakeRequest[JsValue] = jsonRequest(Json.toJson(enqueueLongRequest))
 
-      val result: Future[Result] = controller.getEnqueueLong()(request)
+      val result: Future[Result] = controller.postEnqueueLong()(request)
 
       status(result)        shouldBe OK
       contentType(result)   shouldBe Some("application/json")
       contentAsJson(result) shouldBe Json.toJson(enqueue)
-      verify(mockService).getEnqueueLong(enqueueLongRequest)
+      verify(mockService).postEnqueueLong(enqueueLongRequest)
     }
 
     "return 500 and when repository call fails" in new Setup {
-      when(mockService.getEnqueueLong(any()))
+      when(mockService.postEnqueueLong(any()))
         .thenReturn(Future.failed(new RuntimeException("Error")))
 
       val request: FakeRequest[JsValue] = jsonRequest(Json.toJson(enqueueLongRequest))
 
-      val result: Future[Result] = controller.getEnqueueLong()(request)
+      val result: Future[Result] = controller.postEnqueueLong()(request)
 
       status(result)      shouldBe INTERNAL_SERVER_ERROR
       contentType(result) shouldBe Some("application/json")
-      verify(mockService).getEnqueueLong(enqueueLongRequest)
+      verify(mockService).postEnqueueLong(enqueueLongRequest)
     }
 
   }

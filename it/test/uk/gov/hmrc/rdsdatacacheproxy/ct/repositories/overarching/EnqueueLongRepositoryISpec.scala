@@ -39,8 +39,8 @@ class EnqueueLongRepositoryISpec
 
   class EnqueueLongRepositoryStub extends EnqueueLongRepository {
 
-    override def getEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] =
-      Future.successful(EnqueueStubData.getEnqueue(request.messageIdIn: Int))
+    override def postEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] =
+      Future.successful(EnqueueStubData.postEnqueue(request.messageIdIn: Int))
   }
 
   override lazy val app: Application =
@@ -53,11 +53,11 @@ class EnqueueLongRepositoryISpec
 
   private lazy val repo = app.injector.instanceOf[EnqueueLongRepository]
 
-  "getEnqueueLong" should {
+  "postEnqueueLong" should {
 
     "return enqueue long" in {
 
-      val result = repo.getEnqueueLong(EnqueueStubData.enqueueLongRequest).futureValue
+      val result = repo.postEnqueueLong(EnqueueStubData.enqueueLongRequest).futureValue
 
       result mustBe EnqueueStubData.enqueue
 
@@ -66,7 +66,7 @@ class EnqueueLongRepositoryISpec
     "return downstream failure from stub" in {
       val exception = intercept[RuntimeException] {
 
-        repo.getEnqueueLong(EnqueueStubData.enqueueLongRequest.copy(messageIdIn = 67890)).futureValue
+        repo.postEnqueueLong(EnqueueStubData.enqueueLongRequest.copy(messageIdIn = 67890)).futureValue
       }
 
       exception.getMessage must include("Downstream error")

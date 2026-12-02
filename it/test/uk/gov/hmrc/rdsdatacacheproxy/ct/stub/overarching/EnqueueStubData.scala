@@ -50,7 +50,7 @@ object EnqueueStubData {
     "numberValue" -> 1010
   )
 
-  def getEnqueue(messageIdIn: Int): Enqueue = {
+  def postEnqueue(messageIdIn: Int): Enqueue = {
     messageIdIn match {
       case 12345  => enqueue
       case _ => throw new RuntimeException("Downstream error")

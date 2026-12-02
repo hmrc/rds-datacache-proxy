@@ -39,28 +39,28 @@ class EnqueueLongServiceSpec extends AnyFreeSpec with Matchers with ScalaFutures
 
   "EnqueueLongServiceSpec" - {
     "must return enqueue long" in new Setup {
-      when(mockRepo.getEnqueueLong(any()))
+      when(mockRepo.postEnqueueLong(any()))
         .thenReturn(Future.successful(enqueue))
 
-      val result = service.getEnqueueLong(enqueueLongRequest).futureValue
+      val result = service.postEnqueueLong(enqueueLongRequest).futureValue
 
       result mustBe enqueue
 
-      verify(mockRepo, times(1)).getEnqueueLong(enqueueLongRequest)
+      verify(mockRepo, times(1)).postEnqueueLong(enqueueLongRequest)
     }
 
     "must propagate failure from repository" in new Setup {
       val exception = new RuntimeException("Error")
 
-      when(mockRepo.getEnqueueLong(any()))
+      when(mockRepo.postEnqueueLong(any()))
         .thenReturn(Future.failed(exception))
 
       val result =
-        service.getEnqueueLong(enqueueLongRequest).failed.futureValue
+        service.postEnqueueLong(enqueueLongRequest).failed.futureValue
 
       result mustBe exception
 
-      verify(mockRepo, times(1)).getEnqueueLong(enqueueLongRequest)
+      verify(mockRepo, times(1)).postEnqueueLong(enqueueLongRequest)
     }
   }
 

@@ -25,11 +25,11 @@ import scala.concurrent.Future
 
 class EnqueueLongService @Inject() (enqueueLongRepository: EnqueueLongRepository) extends Logging {
 
-  def getEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] = {
+  def postEnqueueLong(request: EnqueueLongRequest): Future[Enqueue] = {
     logger.info(
       s"Calling repository for messageIdIn: ${request.messageIdIn}, sender: ${request.sender}, queue: ${request.queue}, replyQueue: ${request.replyQueue}, correlationId: ${request.correlationId}, filter: ${request.filter}, key: ${request.key}, dataType: ${request.dataType} and numberValue: ${request.numberValue}"
     )
 
-    enqueueLongRepository.getEnqueueLong(request)
+    enqueueLongRepository.postEnqueueLong(request)
   }
 }

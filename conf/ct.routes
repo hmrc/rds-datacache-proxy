@@ -52,5 +52,5 @@ GET        /clients-by-utr/:irAgentReference/:credentialId/:utr                 
 POST       /enqueue-message-header                                         uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.manageClient.EnqueueMessageHeaderController.enqueueMessageHeader()
 
 # Overarching Routes
-POST        /enqueue-long              uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.overarching.EnqueueLongController.getEnqueueLong()
+POST        /enqueue-long              uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.overarching.EnqueueLongController.postEnqueueLong()
 

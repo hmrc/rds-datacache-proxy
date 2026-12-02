@@ -36,14 +36,14 @@ class EnqueueLongController @Inject() (
     extends BackendController(cc)
     with Logging {
 
-  def getEnqueueLong: Action[JsValue] = authorise(parse.json).async { implicit request =>
+  def postEnqueueLong: Action[JsValue] = authorise(parse.json).async { implicit request =>
     request.body
       .validate[EnqueueLongRequest]
       .fold(
         errs => Future.successful(BadRequest(Json.obj("message" -> "Invalid Json", "errors" -> JsError.toJson(errs)))),
         req =>
           enqueueLongService
-            .getEnqueueLong(req)
+            .postEnqueueLong(req)
             .map { enqueue =>
               Ok(Json.toJson(enqueue))
             }
