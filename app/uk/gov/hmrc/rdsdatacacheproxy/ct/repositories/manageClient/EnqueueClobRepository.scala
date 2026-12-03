@@ -20,7 +20,7 @@ import com.google.inject.ImplementedBy
 import oracle.jdbc.OracleTypes
 import play.api.Logging
 import play.api.db.{Database, NamedDatabase}
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{Enqueue, EnqueueClobRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.RepositoryDataSupport
 
 import javax.inject.Inject
@@ -28,17 +28,17 @@ import scala.concurrent.{ExecutionContext, Future, blocking}
 
 @ImplementedBy(classOf[EnqueueClobRepositoryImpl])
 trait EnqueueClobRepository {
-  def enqueueClob(request: EnqueueClobRequest): Future[EnqueueClobResponse]
+  def enqueueClob(request: EnqueueClobRequest): Future[Enqueue]
 }
 
 class EnqueueClobRepositoryImpl @Inject() (
-  @NamedDatabase("cis") db: Database
+  @NamedDatabase("ct-core") db: Database
 )(implicit ec: ExecutionContext)
     extends EnqueueClobRepository
     with RepositoryDataSupport
     with Logging {
 
-  override def enqueueClob(request: EnqueueClobRequest): Future[EnqueueClobResponse] = {
+  override def enqueueClob(request: EnqueueClobRequest): Future[Enqueue] = {
     logger.info("Enqueuing CLOB message")
 
     Future(blocking {
@@ -47,7 +47,7 @@ class EnqueueClobRepositoryImpl @Inject() (
         val cs = connection.prepareCall("{call udas_queue.enqueue_clob(?, ?, ?, ?, ?, ?, ?, ?, ?)}")
 
         try {
-          cs.setLong(1, request.messageIdIn)
+          cs.setInt(1, request.messageIdIn)
           cs.setString(2, request.sender)
           cs.setString(3, request.queue)
           cs.setString(4, request.replyQueue)
@@ -60,7 +60,7 @@ class EnqueueClobRepositoryImpl @Inject() (
 
           cs.execute()
 
-          EnqueueClobResponse(messageID = cs.getLong(9))
+          Enqueue(messageID = cs.getInt(9))
 
         } finally { cs.close() }
       }

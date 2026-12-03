@@ -17,7 +17,7 @@
 package uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient
 
 import play.api.Logging
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{Enqueue, EnqueueClobRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.manageClient.EnqueueClobRepository
 
 import javax.inject.Inject
@@ -25,7 +25,7 @@ import scala.concurrent.Future
 
 class EnqueueClobService @Inject() (repo: EnqueueClobRepository) extends Logging {
 
-  def enqueueClob(request: EnqueueClobRequest): Future[EnqueueClobResponse] = {
+  def enqueueClob(request: EnqueueClobRequest): Future[Enqueue] = {
     logger.info("Calling repository to enqueue CLOB message")
 
     repo.enqueueClob(request)

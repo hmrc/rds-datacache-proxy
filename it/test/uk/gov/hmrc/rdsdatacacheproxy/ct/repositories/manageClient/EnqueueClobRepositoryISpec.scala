@@ -23,8 +23,8 @@ import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{AllClients, EnqueueClobRequest, EnqueueClobResponse}
-import uk.gov.hmrc.rdsdatacacheproxy.ct.stub.manageClient.{EnqueueClobStubData, GetClientsByCrnStubData}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, Enqueue}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.stub.manageClient.EnqueueClobStubData
 import uk.gov.hmrc.rdsdatacacheproxy.itutil.ApplicationWithWiremock
 
 import scala.concurrent.Future
@@ -38,7 +38,7 @@ class EnqueueClobRepositoryISpec
     with ApplicationWithWiremock {
 
   class EnqueueClobStub extends EnqueueClobRepository {
-    override def enqueueClob(request: EnqueueClobRequest): Future[EnqueueClobResponse] =
+    override def enqueueClob(request: EnqueueClobRequest): Future[Enqueue] =
       EnqueueClobStubData.enqueueClob(request)
   }
 

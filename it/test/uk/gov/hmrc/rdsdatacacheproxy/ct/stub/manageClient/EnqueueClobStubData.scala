@@ -16,14 +16,14 @@
 
 package uk.gov.hmrc.rdsdatacacheproxy.ct.stub.manageClient
 
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, Enqueue}
 
 import scala.concurrent.Future
 
 object EnqueueClobStubData {
 
   val successfulRequest: EnqueueClobRequest = EnqueueClobRequest(
-    messageIdIn  = -1L,
+    messageIdIn  = -1,
     sender       = "Portal",
     queue        = "AGTAUTH",
     replyQueue   = "",
@@ -33,12 +33,12 @@ object EnqueueClobStubData {
     clob         = "123"
   )
 
-  val successfulResponse: EnqueueClobResponse = EnqueueClobResponse(
-    messageID = 10001L
+  val successfulResponse: Enqueue = Enqueue(
+    messageID = 10001
   )
 
   val anotherRequest: EnqueueClobRequest = EnqueueClobRequest(
-    messageIdIn  = -1L,
+    messageIdIn  = -1,
     sender       = "Portal",
     queue        = "AGTAUTH",
     replyQueue   = "AGTAUTH_REPLY",
@@ -48,12 +48,12 @@ object EnqueueClobStubData {
     clob         = "456"
   )
 
-  val anotherResponse: EnqueueClobResponse = EnqueueClobResponse(
-    messageID = 10002L
+  val anotherResponse: Enqueue = Enqueue(
+    messageID = 10002
   )
 
   val failureRequest: EnqueueClobRequest = EnqueueClobRequest(
-    messageIdIn  = -1L,
+    messageIdIn  = -1,
     sender       = "ERROR",
     queue        = "AGTAUTH",
     replyQueue   = "",
@@ -63,7 +63,7 @@ object EnqueueClobStubData {
     clob         = "789"
   )
 
-  def enqueueClob(request: EnqueueClobRequest): Future[EnqueueClobResponse] = {
+  def enqueueClob(request: EnqueueClobRequest): Future[Enqueue] = {
     request match {
       case `successfulRequest` => Future.successful(successfulResponse)
       case `anotherRequest`    => Future.successful(anotherResponse)

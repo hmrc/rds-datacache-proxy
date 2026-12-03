@@ -22,7 +22,7 @@ import org.scalatest.concurrent.ScalaFutures
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
 import org.scalatestplus.mockito.MockitoSugar
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{Enqueue, EnqueueClobRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.manageClient.EnqueueClobRepository
 
 import scala.concurrent.Future
@@ -36,7 +36,7 @@ class EnqueueClobServiceSpec extends AnyFreeSpec with Matchers with ScalaFutures
     val service = new EnqueueClobService(mockRepo)
 
     val successfulRequest: EnqueueClobRequest = EnqueueClobRequest(
-      messageIdIn   = 12345L,
+      messageIdIn   = 12345,
       sender        = "Portal",
       queue         = "AGTAUTH",
       replyQueue    = "",
@@ -46,17 +46,17 @@ class EnqueueClobServiceSpec extends AnyFreeSpec with Matchers with ScalaFutures
       clob          = "123"
     )
 
-    val successfulResponse: EnqueueClobResponse = EnqueueClobResponse(
-      messageID = 12345L
+    val successfulResponse: Enqueue = Enqueue(
+      messageID = 12345
     )
   }
 
-  "EnqueueClobService must return EnqueueClobResponse" in new Setup {
+  "EnqueueClobService must return Enqueue" in new Setup {
 
     when(mockRepo.enqueueClob(any()))
       .thenReturn(Future.successful(successfulResponse))
 
-    val result: EnqueueClobResponse =
+    val result: Enqueue =
       service.enqueueClob(successfulRequest).futureValue
 
     result mustBe successfulResponse
