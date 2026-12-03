@@ -23,7 +23,7 @@ import play.api.libs.json.Json
 import play.api.mvc.Result
 import play.api.test.Helpers.{contentAsJson, contentType, status}
 import uk.gov.hmrc.rdsdatacacheproxy.base.SpecBase
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{Enqueue, EnqueueClobRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient.EnqueueClobService
 
 import scala.concurrent.Future
@@ -37,7 +37,7 @@ class EnqueueClobControllerSpec extends SpecBase {
     val controller = new EnqueueClobController(cc, fakeAuthAction, mockService)
 
     val request: EnqueueClobRequest = EnqueueClobRequest(
-      messageIdIn   = 12345L,
+      messageIdIn   = 12345,
       sender        = "Portal",
       queue         = "AGTAUTH",
       replyQueue    = "",
@@ -47,8 +47,8 @@ class EnqueueClobControllerSpec extends SpecBase {
       clob          = "123"
     )
 
-    val response: EnqueueClobResponse = EnqueueClobResponse(
-      messageID = 12345L
+    val response: Enqueue = Enqueue(
+      messageID = 12345
     )
   }
 

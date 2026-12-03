@@ -22,7 +22,7 @@ import play.api.libs.json.{JsValue, Json}
 import play.api.mvc.{Action, ControllerComponents}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import uk.gov.hmrc.rdsdatacacheproxy.actions.AuthAction
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{Enqueue, EnqueueClobRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.services.manageClient.EnqueueClobService
 
 import javax.inject.Inject
@@ -43,7 +43,7 @@ class EnqueueClobController @Inject() (
 
         service
           .enqueueClob(enqueueClobRequest)
-          .map((payload: EnqueueClobResponse) => Ok(Json.toJson(payload)))
+          .map((payload: Enqueue) => Ok(Json.toJson(payload)))
           .recover { case ex: Throwable =>
             logger.error("Error while enqueueing CLOB message", ex)
             InternalServerError(Json.obj("message" -> "Unexpected error"))

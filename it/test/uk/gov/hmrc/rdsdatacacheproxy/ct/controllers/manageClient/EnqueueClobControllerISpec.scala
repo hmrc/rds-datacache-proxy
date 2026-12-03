@@ -23,7 +23,7 @@ import play.api.{Application, inject}
 import play.api.http.Status.*
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, EnqueueClobResponse}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient.{EnqueueClobRequest, Enqueue}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.manageClient.EnqueueClobRepository
 import uk.gov.hmrc.rdsdatacacheproxy.ct.stub.manageClient.EnqueueClobStubData
 import uk.gov.hmrc.rdsdatacacheproxy.itutil.{ApplicationWithWiremock, AuthStub}
@@ -35,7 +35,7 @@ class EnqueueClobControllerISpec extends AnyWordSpec with Matchers with ScalaFut
   private val endpoint = "/corporation-tax/enqueue-clob"
 
   class EnqueueClobRepositoryStub extends EnqueueClobRepository {
-    override def enqueueClob(request: EnqueueClobRequest): Future[EnqueueClobResponse] = {
+    override def enqueueClob(request: EnqueueClobRequest): Future[Enqueue] = {
       EnqueueClobStubData.enqueueClob(request)
     }
   }
@@ -59,7 +59,7 @@ class EnqueueClobControllerISpec extends AnyWordSpec with Matchers with ScalaFut
 
       response.status mustBe OK
       response.contentType mustBe "application/json"
-      response.json.as[EnqueueClobResponse] mustBe EnqueueClobStubData.successfulResponse
+      response.json.as[Enqueue] mustBe EnqueueClobStubData.successfulResponse
     }
 
     "return 200 with another message ID" in {
@@ -69,7 +69,7 @@ class EnqueueClobControllerISpec extends AnyWordSpec with Matchers with ScalaFut
 
       response.status mustBe OK
       response.contentType mustBe "application/json"
-      response.json.as[EnqueueClobResponse] mustBe EnqueueClobStubData.anotherResponse
+      response.json.as[Enqueue] mustBe EnqueueClobStubData.anotherResponse
     }
 
     "return 500 when the repository stub fails" in {
