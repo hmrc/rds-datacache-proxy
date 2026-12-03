@@ -36,12 +36,12 @@ class MGDBusinessSearchSpec extends AnyWordSpec with Matchers {
       val item1 = (json \ "items")(0)
       (item1 \ "businessName").as[String] mustBe "Gambling company 1"
       (item1 \ "tradingName").as[String] mustBe "JB"
-      (item1 \ "address").as[String] mustBe "1st Floor,Example streetSW1A 1AA"
+      (item1 \ "address").as[String] mustBe "1st Floor,Example street,SW1A 1AA"
 
       val item2 = (json \ "items")(1)
       (item2 \ "businessName").as[String] mustBe "Gambling company 2"
       (item2 \ "tradingName").as[String] mustBe "JB2"
-      (item2 \ "address").as[String] mustBe "1st Floor,Example streetSW1A 1AA"
+      (item2 \ "address").as[String] mustBe "1st Floor,Example street,SW1A 1AA"
     }
 
     "deserialize from JSON correctly" in {
@@ -51,12 +51,12 @@ class MGDBusinessSearchSpec extends AnyWordSpec with Matchers {
           |    {
           |      "businessName": "Gambling company 1",
           |      "tradingName": "JB",
-          |      "address": "1st Floor,Example streetSW1A 1AA"
+          |      "address": "1st Floor,Example street,SW1A 1AA"
           |    },
           |    {
           |      "businessName": "Gambling company 2",
           |      "tradingName": "JB2",
-          |      "address": "1st Floor,Example streetSW1A 1AA"
+          |      "address": "1st Floor,Example street,SW1A 1AA"
           |    }
           |  ],
           |  "totalRows": 22,
@@ -144,7 +144,7 @@ class MGDBusinessSearchSpec extends AnyWordSpec with Matchers {
       result.totalRows mustBe BigDecimal(0)
     }
 
-    "fail to deserialize when a required business item field is missing" in {
+    "deserialize correctly when tradingName is missing" in {
       val json = Json.parse(
         """{
           |  "items": [
@@ -158,9 +158,30 @@ class MGDBusinessSearchSpec extends AnyWordSpec with Matchers {
           |}""".stripMargin
       )
 
-      val result = json.validate[MGDBusinessSearch]
+      val result = json.as[MGDBusinessSearch]
 
-      result.isError mustBe true
+      result.items.size mustBe 1
+      result.items.head.businessName mustBe Some("Gambling company 1")
+      result.items.head.tradingName mustBe None
+      result.items.head.address mustBe Some("1st Floor,Example streetSW1A 1AA")
     }
+
+    "deserialize correctly when all business item fields are missing" in {
+      val json = Json.parse(
+        """{
+          |  "items": [{}],
+          |  "totalRows": 1,
+          |  "searchDate": "2026-03-31"
+          |}""".stripMargin
+      )
+
+      val result = json.as[MGDBusinessSearch]
+
+      result.items.size mustBe 1
+      result.items.head.businessName mustBe None
+      result.items.head.tradingName mustBe None
+      result.items.head.address mustBe None
+    }
+
   }
 }

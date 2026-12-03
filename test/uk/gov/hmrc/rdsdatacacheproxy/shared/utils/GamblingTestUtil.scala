@@ -707,14 +707,14 @@ object GamblingTestUtil {
     MGDBusinessSearch(
       items = Seq(
         MGDBusinessSearchItem(
-          businessName = "Gambling company 1",
-          tradingName  = "JB",
-          address      = "1st Floor,Example streetSW1A 1AA"
+          businessName = Some("Gambling company 1"),
+          tradingName  = Some("JB"),
+          address      = Some("1st Floor,Example street,SW1A 1AA")
         ),
         MGDBusinessSearchItem(
-          businessName = "Gambling company 2",
-          tradingName  = "JB2",
-          address      = "1st Floor,Example streetSW1A 1AA"
+          businessName = Some("Gambling company 2"),
+          tradingName  = Some("JB2"),
+          address      = Some("1st Floor,Example street,SW1A 1AA")
         )
       ),
       totalRows  = BigDecimal(22),

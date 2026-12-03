@@ -74,8 +74,8 @@ class MGDBusinessSearchDataCacheRepositorySpec extends AnyWordSpec with Matchers
       when(addressesRs.getString("trading_name")).thenReturn("JB", "JB2")
       when(addressesRs.getString("address"))
         .thenReturn(
-          "1st Floor,Example streetSW1A 1AA",
-          "1st Floor,Example streetSW1A 1AA"
+          "1st Floor,Example street,SW1A 1AA",
+          "1st Floor,Example street,SW1A 1AA"
         )
 
       val result = repository.getMGDBusinessSearch(Regime.MGD, postCode, 1, 10).futureValue
@@ -209,12 +209,14 @@ class MGDBusinessSearchDataCacheRepositorySpec extends AnyWordSpec with Matchers
       when(addressesRs.next()).thenReturn(true, false)
       when(addressesRs.getString("business_name")).thenReturn("Gambling company 1")
       when(addressesRs.getString("trading_name")).thenReturn(null)
-      when(addressesRs.getString("address")).thenReturn("1st Floor,Example streetSW1A 1AA")
+      when(addressesRs.getString("address")).thenReturn("1st Floor,Example street,SW1A 1AA")
 
       val result = repository.getMGDBusinessSearch(Regime.MGD, postCode, 1, 10).futureValue
 
       result shouldBe MGDBusinessSearch(
-        items      = Seq(MGDBusinessSearchItem(businessName = "Gambling company 1", tradingName = "", address = "1st Floor,Example streetSW1A 1AA")),
+        items = Seq(
+          MGDBusinessSearchItem(businessName = Some("Gambling company 1"), tradingName = None, address = Some("1st Floor,Example street,SW1A 1AA"))
+        ),
         totalRows  = BigDecimal(1),
         searchDate = Some(LocalDate.of(2026, 3, 31))
       )

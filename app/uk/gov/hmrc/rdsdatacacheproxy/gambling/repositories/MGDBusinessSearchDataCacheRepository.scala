@@ -79,17 +79,11 @@ class MGDBusinessSearchDataCacheRepository @Inject() (
                 val b = List.newBuilder[MGDBusinessSearchItem]
 
                 while (rs.next()) {
-                  val maybeItem =
-                    for
-                      businessName <- Option(rs.getString("business_name"))
-                      address      <- Option(rs.getString("address"))
-                    yield MGDBusinessSearchItem(
-                      businessName,
-                      Option(rs.getString("trading_name")).map(_.trim).getOrElse(""),
-                      address
-                    )
-
-                  b.addAll(maybeItem.toList)
+                  b += MGDBusinessSearchItem(
+                    businessName = Option(rs.getString("business_name")),
+                    tradingName  = Option(rs.getString("trading_name")),
+                    address      = Option(rs.getString("address"))
+                  )
                 }
 
                 b.result()

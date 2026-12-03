@@ -21,9 +21,9 @@ import play.api.libs.json.{Json, OFormat}
 import java.time.LocalDate
 
 final case class MGDBusinessSearchItem(
-  businessName: String,
-  tradingName: String,
-  address: String
+  businessName: Option[String],
+  tradingName: Option[String],
+  address: Option[String]
 )
 
 object MGDBusinessSearchItem {
