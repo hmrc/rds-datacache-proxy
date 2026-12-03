@@ -32,7 +32,7 @@ trait EnqueueClobRepository {
 }
 
 class EnqueueClobRepositoryImpl @Inject() (
-  @NamedDatabase("cis") db: Database
+  @NamedDatabase("ct-core") db: Database
 )(implicit ec: ExecutionContext)
     extends EnqueueClobRepository
     with RepositoryDataSupport
