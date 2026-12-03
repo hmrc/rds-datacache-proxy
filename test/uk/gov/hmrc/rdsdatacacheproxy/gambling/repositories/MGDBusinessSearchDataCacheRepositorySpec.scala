@@ -198,5 +198,30 @@ class MGDBusinessSearchDataCacheRepositorySpec extends AnyWordSpec with Matchers
         verifyNoInteractions(gtrDb)
       }
     }
+
+    "return MGDBusinessSearch when trading name is null" in {
+
+      val postCode = "SW1A 1AA"
+
+      when(mockCsMgd.getObject(4)).thenReturn(addressesRs)
+      when(mockCsMgd.getBigDecimal(5)).thenReturn(java.math.BigDecimal.ONE)
+      when(mockCsMgd.getDate(6)).thenReturn(Date.valueOf("2026-03-31"))
+      when(addressesRs.next()).thenReturn(true, false)
+      when(addressesRs.getString("business_name")).thenReturn("Gambling company 1")
+      when(addressesRs.getString("trading_name")).thenReturn(null)
+      when(addressesRs.getString("address")).thenReturn("1st Floor,Example streetSW1A 1AA")
+
+      val result = repository.getMGDBusinessSearch(Regime.MGD, postCode, 1, 10).futureValue
+
+      result shouldBe MGDBusinessSearch(
+        items      = Seq(MGDBusinessSearchItem(businessName = "Gambling company 1", tradingName = "", address = "1st Floor,Example streetSW1A 1AA")),
+        totalRows  = BigDecimal(1),
+        searchDate = Some(LocalDate.of(2026, 3, 31))
+      )
+
+      verify(addressesRs).close()
+      verify(mockCsMgd).close()
+    }
+
   }
 }
