@@ -702,4 +702,23 @@ object GamblingTestUtil {
       )
     )
   )
+
+  val validResponseMGDBusinessSearch: MGDBusinessSearch =
+    MGDBusinessSearch(
+      items = Seq(
+        MGDBusinessSearchItem(
+          businessName = Some("Gambling company 1"),
+          tradingName  = Some("JB"),
+          address      = Some("1st Floor,Example street,SW1A 1AA")
+        ),
+        MGDBusinessSearchItem(
+          businessName = Some("Gambling company 2"),
+          tradingName  = Some("JB2"),
+          address      = Some("1st Floor,Example street,SW1A 1AA")
+        )
+      ),
+      totalRows  = BigDecimal(22),
+      searchDate = Some(LocalDate.of(2026, 3, 31))
+    )
+
 }

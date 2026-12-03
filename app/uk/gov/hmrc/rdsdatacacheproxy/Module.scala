@@ -72,5 +72,6 @@ class Module extends AppModule:
       bind[AgentDataSource].to(classOf[AgentDatacacheRepository]),
       bind[PasCisSource].to(classOf[PasCisRepository]),
       bind[PasPayeSource].to(classOf[PasPayeRepository]),
-      bind[ClientListSource].to(classOf[ClientListRepository])
+      bind[ClientListSource].to(classOf[ClientListRepository]),
+      bind[MGDBusinessSearchDataSource].to[MGDBusinessSearchDataCacheRepository]
     )

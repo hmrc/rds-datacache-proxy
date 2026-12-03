@@ -142,6 +142,25 @@ trait BaseService extends Logging {
       case Left(err) => Future.successful(Left(err))
       case Right(_)  => runAndRecover(baseText, reqText)(ifValid(regNumber, consecNo))
 
+  def withValidBusinessSearchParams[T](
+    regime: String,
+    postCode: String,
+    pageNo: Int,
+    pageSize: Int,
+    baseText: String
+  )(
+    ifValid: (Regime, String, Int, Int) => Future[T]
+  )(using hc: HeaderCarrier, ec: ExecutionContext): Future[Either[StatementError, T]] =
+    val reqText = s"regime=$regime pageNo=$pageNo pageSize=$pageSize"
+    logger.info(s"[$baseText] $reqText")
+
+    validateRegimeAndPostCode(regime, postCode) match
+      case Left(error) =>
+        logger.error(s"[$baseText] $error, $reqText")
+        Future.successful(Left(error))
+      case Right(validRegime) =>
+        runAndRecover(baseText, reqText)(ifValid(validRegime, postCode, pageNo, pageSize))
+
   def withValidStatusParams[T](
     regime: String,
     regNumber: String,
@@ -239,5 +258,12 @@ trait BaseService extends Logging {
       validRegime <- Regime.fromString(regime.trim)
       _           <- GRNValidator.validateRegime(validRegime, regNumber)
       _           <- GRNValidator.validateRegNum(validRegime, regNumber)
+    yield validRegime
+
+  private def validateRegimeAndPostCode(regime: String, postCode: String): Either[StatementError, Regime] =
+    for
+      validRegime <- Regime.fromString(regime.trim)
+      _           <- Either.cond(validRegime == Regime.MGD, (), StatementError.InvalidRegimeCode)
+      _           <- Either.cond(postCode.trim.nonEmpty, (), StatementError.InvalidPostCode)
     yield validRegime
 }

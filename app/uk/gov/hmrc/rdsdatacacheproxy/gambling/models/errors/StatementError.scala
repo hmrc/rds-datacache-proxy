@@ -29,6 +29,8 @@ enum StatementError(val code: String, val message: String) {
       )
   case InvalidStatus           extends StatementError("INVALID_STATUS", "status must be 0 (open) or 1 (closed)")
   case InvalidClientListStatus extends StatementError("INVALID_CLIENT_LIST_STATUS", "Could not map client list download status")
+  case InvalidPostCode         extends StatementError("INVALID_POSTCODE", "postCode has invalid format")
+  case MGDBusinessNotFound     extends StatementError("NOT_FOUND", "No registered businesses found for the given postcode")
 }
 
 object StatementError {

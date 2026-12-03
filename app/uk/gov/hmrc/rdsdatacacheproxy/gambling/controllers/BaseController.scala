@@ -25,9 +25,9 @@ import uk.gov.hmrc.rdsdatacacheproxy.gambling.models.errors.StatementError.*
 trait BaseController extends BackendController {
   final def handleError(error: StatementError): Result =
     error match {
-      case InvalidRegimeCode | InvalidRegNumber | InvalidStatus =>
+      case InvalidRegimeCode | InvalidRegNumber | InvalidStatus | InvalidPostCode =>
         BadRequest(Json.toJson(error))
-      case StatementNotFound =>
+      case StatementNotFound | MGDBusinessNotFound =>
         NotFound(Json.toJson(error))
       case UnexpectedError | InvalidClientListStatus =>
         InternalServerError(Json.toJson(error))
