@@ -95,6 +95,7 @@ class EuVatCacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeAndA
     when(mockResultSet.getTimestamp("date_of_reg")).thenReturn(java.sql.Timestamp.valueOf(LocalDateTime.of(2025, 1, 11, 10, 38)))
     when(mockResultSet.getTimestamp("date_of_dereg")).thenReturn(java.sql.Timestamp.valueOf(LocalDateTime.of(2026, 1, 11, 10, 38)))
     when(mockResultSet.getString("missing_trader_ind")).thenReturn("N")
+    when(mockResultSet.getBigDecimal("single_market_ind")).thenReturn(new java.math.BigDecimal(1))
 
     // Act
     val result = repository.getTraderByVrn(vrn).futureValue
