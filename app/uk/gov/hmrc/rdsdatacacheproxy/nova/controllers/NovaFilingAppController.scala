@@ -73,11 +73,15 @@ class NovaFilingAppController @Inject() (
   }
 
   def getVehicleCalculationData(
-    fromCurrency: String,
-    invoiceDate: String,
-    arrivalDate: String
+    fromCurrency: Option[String],
+    invoiceDate: Option[String],
+    arrivalDate: Option[String]
   ): Action[AnyContent] = authorise.async { implicit request =>
     val parsedDates = for {
+      _ <- Either.cond(fromCurrency.isDefined || invoiceDate.isDefined || arrivalDate.isDefined,
+                       (),
+                       "fromCurrency, invoiceDate or arrivalDate must be provided"
+                      )
       invoice <- parseDate(invoiceDate, "invoiceDate")
       arrival <- parseDate(arrivalDate, "arrivalDate")
     } yield (invoice, arrival)
@@ -123,7 +127,7 @@ class NovaFilingAppController @Inject() (
     }
   }
 
-  private def parseDate(value: String, paramName: String): Either[String, LocalDate] =
-    try Right(LocalDate.parse(value))
+  private def parseDate(value: Option[String], paramName: String): Either[String, Option[LocalDate]] =
+    try Right(value.map(LocalDate.parse))
     catch { case _: DateTimeParseException => Left(s"$paramName must be a valid ISO-8601 date (yyyy-MM-dd)") }
 }

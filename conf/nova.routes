@@ -7,6 +7,6 @@ GET        /client-search              uk.gov.hmrc.rdsdatacacheproxy.nova.contro
 GET        /has-client                 uk.gov.hmrc.rdsdatacacheproxy.nova.controllers.NovaClientController.hasClient(credentialId: String, vrn: String)
 GET        /trader-information         uk.gov.hmrc.rdsdatacacheproxy.nova.controllers.NovaFilingAppController.getTraderInformation(vrn: String, gracePeriod: Option[Int] ?= None)
 GET        /vehicle-status             uk.gov.hmrc.rdsdatacacheproxy.nova.controllers.NovaFilingAppController.getVehicleStatus(vin: String)
-GET        /vehicle-calculation-data   uk.gov.hmrc.rdsdatacacheproxy.nova.controllers.NovaFilingAppController.getVehicleCalculationData(fromCurrency: String, invoiceDate: String, arrivalDate: String)
+GET        /vehicle-calculation-data   uk.gov.hmrc.rdsdatacacheproxy.nova.controllers.NovaFilingAppController.getVehicleCalculationData(fromCurrency: Option[String] ?= None, invoiceDate: Option[String] ?= None, arrivalDate: Option[String] ?= None)
 GET        /eu-member-states           uk.gov.hmrc.rdsdatacacheproxy.nova.controllers.NovaFilingAppController.getEuMemberStates()
 GET        /nvra-known-facts           uk.gov.hmrc.rdsdatacacheproxy.nova.controllers.NovaFilingAppController.getNvraKnownFacts(nvraRefNumber: String)
