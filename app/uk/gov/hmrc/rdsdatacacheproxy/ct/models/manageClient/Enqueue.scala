@@ -18,6 +18,21 @@ package uk.gov.hmrc.rdsdatacacheproxy.ct.models.manageClient
 
 import play.api.libs.json.{Json, OFormat}
 
+case class EnqueueClobRequest(
+  messageIdIn: Int,
+  sender: String,
+  queue: String,
+  replyQueue: String,
+  correlationId: String,
+  filter: String,
+  key: String,
+  clob: String
+)
+
+object EnqueueClobRequest {
+  implicit val format: OFormat[EnqueueClobRequest] = Json.format[EnqueueClobRequest]
+}
+
 case class Enqueue(
   messageID: Int
 )
