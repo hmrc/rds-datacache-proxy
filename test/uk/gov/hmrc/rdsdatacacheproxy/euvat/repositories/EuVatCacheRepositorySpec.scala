@@ -74,7 +74,8 @@ class EuVatCacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeAndA
         Some("7020"),
         Some(LocalDateTime.of(2025, 1, 11, 10, 38)),
         Some(LocalDateTime.of(2026, 1, 11, 10, 38)),
-        Some("N")
+        Some("N"),
+        Some(1)
       )
 
     // Mocking stored procedure behavior for pTotalRecords and pDDSummary
