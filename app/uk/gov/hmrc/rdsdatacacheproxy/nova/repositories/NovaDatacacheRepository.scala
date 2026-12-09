@@ -48,7 +48,7 @@ trait NovaDataSource {
                            ): Future[NovaClientListResponse]
   def hasClient(credentialId: String, vrn: String): Future[Boolean]
   def getTraderInformation(vrn: String, gracePeriod: Option[Int]): Future[Option[TraderInformation]]
-  def getVehicleStatusDetails(vin: String): Future[Option[VehicleStatusDetails]]
+  def getVehicleStatusDetails(vin: String): Future[List[VehicleStatusDetails]]
   def getVehicleCalculationData(fromCurrency: Option[String],
                                 invoiceDate: Option[LocalDate],
                                 arrivalDate: Option[LocalDate]
@@ -506,7 +506,7 @@ class NovaDatacacheRepository @Inject() (
     }
   }
 
-  override def getVehicleStatusDetails(vin: String): Future[Option[VehicleStatusDetails]] = {
+  override def getVehicleStatusDetails(vin: String): Future[List[VehicleStatusDetails]] = {
     logger.info(s"[NOVA] getVehicleStatusDetails(vin=$vin)")
 
     Future {
@@ -522,11 +522,10 @@ class NovaDatacacheRepository @Inject() (
           val vehicleRs = cs.getObject(2, classOf[ResultSet])
 
           try {
-            if (vehicleRs == null || !vehicleRs.next()) {
-              None
-            } else {
-              Some(
-                VehicleStatusDetails(
+            val buffer = ListBuffer[VehicleStatusDetails]()
+            if (vehicleRs != null) {
+              while (vehicleRs.next()) {
+                buffer += VehicleStatusDetails(
                   vin             = Option(vehicleRs.getString("p_vin")).map(_.trim).getOrElse(vin),
                   novaRef         = str(vehicleRs, "p_nova_ref"),
                   make            = str(vehicleRs, "p_make"),
@@ -537,8 +536,9 @@ class NovaDatacacheRepository @Inject() (
                   restrictionDate = dateStr(vehicleRs, "p_restriction_date"),
                   imported        = str(vehicleRs, "p_origin").exists(_.equalsIgnoreCase("IMPORT"))
                 )
-              )
+              }
             }
+            buffer.toList
           } finally {
             if (vehicleRs != null) vehicleRs.close()
           }
