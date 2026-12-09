@@ -539,7 +539,7 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     val invoiceDate = LocalDate.of(2024, 1, 15)
     val arrivalDate = LocalDate.of(2024, 2, 1)
 
-    val result = repository.getVehicleCalculationData("EUR", invoiceDate, arrivalDate).futureValue
+    val result = repository.getVehicleCalculationData(Some("EUR"), Some(invoiceDate), Some(arrivalDate)).futureValue
 
     result.exchangeRate  shouldBe Some(BigDecimal("1.1523"))
     result.vatRate       shouldBe Some(BigDecimal("20.0"))
@@ -554,6 +554,36 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     verify(mockCs).registerOutParameter(11, Types.INTEGER)
     verify(mockCs).execute()
     verify(mockCs).close()
+  }
+
+  "getVehicleCalculationData" should "pass null for a missing currency and invoice date" in {
+    when(mockCs.getInt(11)).thenReturn(14)
+    when(mockCs.wasNull()).thenReturn(false)
+
+    val arrivalDate = LocalDate.of(2024, 2, 1)
+
+    val result = repository.getVehicleCalculationData(None, None, Some(arrivalDate)).futureValue
+
+    result.exchangeRate  shouldBe None
+    result.vatRate       shouldBe None
+    result.thresholdDays shouldBe Some(14)
+
+    verify(mockCs).setNull(1, Types.VARCHAR)
+    verify(mockCs).setString(2, "GBP")
+    verify(mockCs).setNull(3, Types.DATE)
+    verify(mockCs).setDate(4, Date.valueOf(arrivalDate))
+    verify(mockCs).execute()
+  }
+
+  "getVehicleCalculationData" should "pass null for a missing arrival date" in {
+    val invoiceDate = LocalDate.of(2024, 1, 15)
+
+    repository.getVehicleCalculationData(Some("EUR"), Some(invoiceDate), None).futureValue
+
+    verify(mockCs).setString(1, "EUR")
+    verify(mockCs).setDate(3, Date.valueOf(invoiceDate))
+    verify(mockCs).setNull(4, Types.DATE)
+    verify(mockCs).execute()
   }
 
   // ─── getEuMemberStates ───────────────────────────────────────────────────────

@@ -49,7 +49,10 @@ trait NovaDataSource {
   def hasClient(credentialId: String, vrn: String): Future[Boolean]
   def getTraderInformation(vrn: String, gracePeriod: Option[Int]): Future[Option[TraderInformation]]
   def getVehicleStatusDetails(vin: String): Future[Option[VehicleStatusDetails]]
-  def getVehicleCalculationData(fromCurrency: String, invoiceDate: LocalDate, arrivalDate: LocalDate): Future[VehicleCalculationData]
+  def getVehicleCalculationData(fromCurrency: Option[String],
+                                invoiceDate: Option[LocalDate],
+                                arrivalDate: Option[LocalDate]
+                               ): Future[VehicleCalculationData]
   def getEuMemberStates(): Future[EuMemberStatesResponse]
   def getNvraKnownFacts(nvraRefNumber: String): Future[NvraKnownFacts]
 }
@@ -545,9 +548,9 @@ class NovaDatacacheRepository @Inject() (
   }
 
   override def getVehicleCalculationData(
-    fromCurrency: String,
-    invoiceDate: LocalDate,
-    arrivalDate: LocalDate
+    fromCurrency: Option[String],
+    invoiceDate: Option[LocalDate],
+    arrivalDate: Option[LocalDate]
   ): Future[VehicleCalculationData] = {
     logger.info(
       s"[NOVA] getVehicleCalculationData(fromCurrency=$fromCurrency, invoiceDate=$invoiceDate, arrivalDate=$arrivalDate)"
@@ -559,10 +562,19 @@ class NovaDatacacheRepository @Inject() (
           conn.prepareCall("{ call NOVA_FILING_APP.getVehicleCalculationData2(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) }")
 
         try {
-          cs.setString(1, fromCurrency)
+          fromCurrency match {
+            case Some(currency) => cs.setString(1, currency)
+            case None           => cs.setNull(1, Types.VARCHAR)
+          }
           cs.setString(2, "GBP")
-          cs.setDate(3, Date.valueOf(invoiceDate))
-          cs.setDate(4, Date.valueOf(arrivalDate))
+          invoiceDate match {
+            case Some(date) => cs.setDate(3, Date.valueOf(date))
+            case None       => cs.setNull(3, Types.DATE)
+          }
+          arrivalDate match {
+            case Some(date) => cs.setDate(4, Date.valueOf(date))
+            case None       => cs.setNull(4, Types.DATE)
+          }
           cs.registerOutParameter(5, Types.NUMERIC) // p_exchange_rate
           cs.registerOutParameter(6, Types.DATE) // p_effective_date
           cs.registerOutParameter(7, Types.NUMERIC) // p_vat_rate
