@@ -20,13 +20,12 @@ import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
-import uk.gov.hmrc.rdsdatacacheproxy.actions.AuthAction
 import uk.gov.hmrc.rdsdatacacheproxy.gambling.services.MGDBusinessSearchService
 
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
-class MGDBusinessSearchController @Inject() (authorise: AuthAction, service: MGDBusinessSearchService, cc: ControllerComponents)(implicit
+class MGDBusinessSearchController @Inject() (service: MGDBusinessSearchService, cc: ControllerComponents)(implicit
   ec: ExecutionContext
 ) extends BackendController(cc)
     with BaseController
@@ -38,7 +37,7 @@ class MGDBusinessSearchController @Inject() (authorise: AuthAction, service: MGD
     pageNo: Int,
     pageSize: Int
   ): Action[AnyContent] =
-    authorise.async { implicit request =>
+    Action.async { implicit request =>
       service
         .getMGDBusinessSearch(
           regime,

@@ -36,8 +36,11 @@ class MGDBusinessSearchControllerSpec extends SpecBase with MockitoSugar {
   private val validPostCode = "SW1A 1AA"
 
   private trait Setup {
-    val mockService: MGDBusinessSearchService = mock[MGDBusinessSearchService]
-    val controller = new MGDBusinessSearchController(fakeAuthAction, mockService, cc)
+    val mockService: MGDBusinessSearchService =
+      mock[MGDBusinessSearchService]
+
+    val controller =
+      new MGDBusinessSearchController(mockService, cc)
   }
 
   "MGDBusinessSearchController#getMGDBusinessSearch" - {
