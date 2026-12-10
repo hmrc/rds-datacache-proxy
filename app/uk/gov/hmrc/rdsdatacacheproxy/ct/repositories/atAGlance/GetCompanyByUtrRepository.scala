@@ -20,7 +20,7 @@ import com.google.inject.ImplementedBy
 import oracle.jdbc.OracleTypes
 import play.api.Logging
 import play.api.db.{Database, NamedDatabase}
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.atAGlance.{CompanyByUtr, Company}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.atAGlance.{Company, CompanyByUtr}
 import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.RepositoryDataSupport
 
 import java.sql.*
@@ -56,7 +56,7 @@ class GetCompanyByUtrRepositoryImpl @Inject() (
           val companyListResponse: List[Company] = processResultSetList(cs, 2, processCompanyList, context)
 
           CompanyByUtr(
-            companyByUtr          = companyListResponse
+            companyByUtr = companyListResponse
           )
 
         } finally {
@@ -69,11 +69,11 @@ class GetCompanyByUtrRepositoryImpl @Inject() (
 
   private def processCompanyList(rs: ResultSet): Company = {
     Company(
-      utr          = rs.getString("UTR"),
-      crn          = Option(rs.getString("CRN")),
-      companyName  = Option(rs.getString("company_name")),
-      irAgentId    = Option(rs.getString("IR_AGENT_ID")),
-      agentOwnRef  = Option(rs.getString("agent_own_ref"))
+      utr         = rs.getString("UTR"),
+      crn         = Option(rs.getString("CRN")),
+      companyName = Option(rs.getString("company_name")),
+      irAgentId   = Option(rs.getString("IR_AGENT_ID")),
+      agentOwnRef = Option(rs.getString("agent_own_ref"))
     )
   }
 }

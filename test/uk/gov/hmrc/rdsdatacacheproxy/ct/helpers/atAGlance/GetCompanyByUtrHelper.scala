@@ -16,7 +16,7 @@
 
 package uk.gov.hmrc.rdsdatacacheproxy.ct.helpers.atAGlance
 
-import uk.gov.hmrc.rdsdatacacheproxy.ct.models.atAGlance.{CompanyByUtr, Company}
+import uk.gov.hmrc.rdsdatacacheproxy.ct.models.atAGlance.{Company, CompanyByUtr}
 
 trait GetCompanyByUtrHelper {
   val emptyCompanyList: CompanyByUtr = CompanyByUtr(
@@ -26,10 +26,10 @@ trait GetCompanyByUtrHelper {
   val singleCompany: CompanyByUtr = CompanyByUtr(
     companyByUtr = List(
       Company(
-        utr = "1234567890",
-        crn = Some("01234A"),
+        utr         = "1234567890",
+        crn         = Some("01234A"),
         companyName = Some("ABC Limited"),
-        irAgentId = Some("123456"),
+        irAgentId   = Some("123456"),
         agentOwnRef = Some("ABC10")
       )
     )
@@ -38,27 +38,26 @@ trait GetCompanyByUtrHelper {
   val multipleCompanies: CompanyByUtr = CompanyByUtr(
     companyByUtr = List(
       Company(
-        utr = "1234567890",
-        crn = Some("01234A"),
+        utr         = "1234567890",
+        crn         = Some("01234A"),
         companyName = Some("ABC Limited"),
-        irAgentId = Some("123456"),
+        irAgentId   = Some("123456"),
         agentOwnRef = Some("ABC10")
       ),
       Company(
-        utr = "4567891234",
-        crn = Some("12345B"),
+        utr         = "4567891234",
+        crn         = Some("12345B"),
         companyName = Some("DEF Limited"),
-        irAgentId = Some("234567"),
+        irAgentId   = Some("234567"),
         agentOwnRef = Some("DEF10")
       ),
       Company(
-        utr = "7891234567",
-        crn = Some("34567C"),
+        utr         = "7891234567",
+        crn         = Some("34567C"),
         companyName = Some("GHI Limited"),
-        irAgentId = Some("345678"),
+        irAgentId   = Some("345678"),
         agentOwnRef = Some("GHI10")
       )
-
     )
   )
 }

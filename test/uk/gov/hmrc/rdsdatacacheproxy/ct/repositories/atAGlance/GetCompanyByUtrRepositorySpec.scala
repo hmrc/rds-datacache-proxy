@@ -149,9 +149,9 @@ class GetCompanyByUtrRepositorySpec extends AnyFreeSpec with Matchers with Befor
       val result = repo.getCompanyByUtr(1234567890).futureValue
 
       verify(mockConnection).prepareCall("{call CT_DC_KF_PK.getCTCompanyByUTR(? ,?)}")
-      result.companyByUtr.head.crn shouldBe None
+      result.companyByUtr.head.crn         shouldBe None
       result.companyByUtr.head.companyName shouldBe None
-      result.companyByUtr.head.irAgentId shouldBe None
+      result.companyByUtr.head.irAgentId   shouldBe None
       result.companyByUtr.head.agentOwnRef shouldBe None
 
       verify(mockCS).close()

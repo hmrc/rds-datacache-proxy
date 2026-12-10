@@ -28,7 +28,7 @@ import uk.gov.hmrc.rdsdatacacheproxy.ct.services.atAGlance.GetCompanyByUtrServic
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
-class GetCompanyByUtrController @Inject()(
+class GetCompanyByUtrController @Inject() (
   cc: ControllerComponents,
   authorise: AuthAction,
   service: GetCompanyByUtrService

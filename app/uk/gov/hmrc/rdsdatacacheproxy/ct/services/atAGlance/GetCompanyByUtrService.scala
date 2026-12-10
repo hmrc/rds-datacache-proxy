@@ -23,7 +23,7 @@ import uk.gov.hmrc.rdsdatacacheproxy.ct.repositories.atAGlance.GetCompanyByUtrRe
 import javax.inject.Inject
 import scala.concurrent.Future
 
-class GetCompanyByUtrService @Inject()(getCompanyByUtrRepository: GetCompanyByUtrRepository) extends Logging {
+class GetCompanyByUtrService @Inject() (getCompanyByUtrRepository: GetCompanyByUtrRepository) extends Logging {
 
   def getCompanyByUtr(taxRef: Long): Future[CompanyByUtr] = {
     logger.info(s"Calling repository for UTR : $taxRef")
