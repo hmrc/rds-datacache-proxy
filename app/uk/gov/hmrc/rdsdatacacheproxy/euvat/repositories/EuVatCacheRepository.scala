@@ -68,4 +68,45 @@ class EuVatCacheRepository @Inject() (@NamedDatabase("euvat") db: Database)(impl
 
     }
   }
+
+  def getClientListDownloadStatus(
+    credentialId: String,
+    service: String,
+    gracePeriod: Int
+  ): Future[Int] = {
+
+    logger.info(
+      s"Calling stored procedure getClientListDownloadStatus for service: $service"
+    )
+
+    Future {
+      db.withConnection { connection =>
+        Using.resource(
+          connection.prepareCall(
+            "{call CLIENT_LIST_STATUS.getClientListDownloadStatus(?, ?, ?, ?)}"
+          )
+        ) { stmt =>
+
+          stmt.setString("p_credentialId", credentialId)
+          stmt.setString("p_service", service)
+          stmt.setInt("p_gracePeriod", gracePeriod)
+
+          stmt.registerOutParameter(
+            "p_status",
+            OracleTypes.NUMBER
+          )
+
+          stmt.execute()
+
+          val status = stmt.getInt("p_status")
+
+          logger.info(
+            s"getClientListDownloadStatus returned status: $status"
+          )
+
+          status
+        }
+      }
+    }
+  }
 }

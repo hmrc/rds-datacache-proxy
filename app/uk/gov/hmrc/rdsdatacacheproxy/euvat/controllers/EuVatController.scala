@@ -24,7 +24,7 @@ import uk.gov.hmrc.rdsdatacacheproxy.euvat.actions.EuVatAuthAction
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.services.EuVatService
 
 import javax.inject.Inject
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 class EuVatController @Inject() (authorise: EuVatAuthAction, euVatService: EuVatService, cc: ControllerComponents)(implicit ec: ExecutionContext)
     extends BackendController(cc)
@@ -48,5 +48,44 @@ class EuVatController @Inject() (authorise: EuVatAuthAction, euVatService: EuVat
             logger.error("Error while retrieving traders known facts from oracle database", ex)
             InternalServerError("Failed to retrieve traders known facts")
           }
+
+  def getClientListDownloadStatus(
+    credentialId: String,
+    serviceName: String,
+    gracePeriod: Int = 14400
+  ): Action[AnyContent] = authorise.async { implicit request =>
+
+    if (credentialId.trim.isEmpty || serviceName.trim.isEmpty) {
+      Future.successful(
+        BadRequest(
+          Json.obj("error" -> "credentialId and serviceName must be provided")
+        )
+      )
+    } else {
+      euVatService
+        .getClientListDownloadStatus(
+          credentialId,
+          serviceName,
+          gracePeriod
+        )
+        .map { status =>
+          logger.info(
+            s"Client list download status for service: $serviceName is $status"
+          )
+
+          Ok(Json.obj("status" -> status.toString))
+        }
+        .recover { case ex: Exception =>
+          logger.error(
+            "Error while retrieving client list download status from oracle database",
+            ex
+          )
+
+          InternalServerError(
+            Json.obj("error" -> "Failed to retrieve client list download status")
+          )
+        }
+    }
+  }
 
 }

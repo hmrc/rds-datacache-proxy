@@ -1,3 +1,5 @@
 # microservice specific routes
 
 GET        /traders/get-known-facts     uk.gov.hmrc.rdsdatacacheproxy.euvat.controllers.EuVatController.retrieveTraderByVrn
+GET        /client-list-status          uk.gov.hmrc.rdsdatacacheproxy.euvat.controllers.EuVatController.getClientListDownloadStatus(credentialId: String, serviceName: String, gracePeriod: Int = 14400)
+
