@@ -66,6 +66,207 @@ class EuVatControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "getClientListDownloadStatus" - {
+
+      val credentialId = "123456"
+      val serviceName = "EUVAT"
+      val gracePeriod = 14400
+
+      "return 200 with status -1 when an update should proceed" in new SetUp {
+        when(
+          mockEuVatService.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )
+        ).thenReturn(Future.successful(-1))
+
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )(fakeRequest)
+
+        status(result)        shouldBe OK
+        contentType(result)   shouldBe Some("application/json")
+        contentAsJson(result) shouldBe Json.obj("status" -> "-1")
+      }
+
+      "return 200 with status 0 when an update is in progress" in new SetUp {
+        when(
+          mockEuVatService.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )
+        ).thenReturn(Future.successful(0))
+
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )(fakeRequest)
+
+        status(result)        shouldBe OK
+        contentAsJson(result) shouldBe Json.obj("status" -> "0")
+      }
+
+      "return 200 with status 1 when the last update succeeded" in new SetUp {
+        when(
+          mockEuVatService.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )
+        ).thenReturn(Future.successful(1))
+
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )(fakeRequest)
+
+        status(result)        shouldBe OK
+        contentAsJson(result) shouldBe Json.obj("status" -> "1")
+      }
+
+      "return 200 with status 2 when the last update failed" in new SetUp {
+        when(
+          mockEuVatService.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )
+        ).thenReturn(Future.successful(2))
+
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )(fakeRequest)
+
+        status(result)        shouldBe OK
+        contentAsJson(result) shouldBe Json.obj("status" -> "2")
+      }
+
+      "return 400 when credentialId is empty" in new SetUp {
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            "",
+            serviceName,
+            gracePeriod
+          )(fakeRequest)
+
+        status(result) shouldBe BAD_REQUEST
+
+        contentAsJson(result) shouldBe Json.obj(
+          "error" -> "credentialId and serviceName must be provided"
+        )
+
+        verifyNoInteractions(mockEuVatService)
+      }
+
+      "return 400 when serviceName is empty" in new SetUp {
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            credentialId,
+            "",
+            gracePeriod
+          )(fakeRequest)
+
+        status(result) shouldBe BAD_REQUEST
+
+        contentAsJson(result) shouldBe Json.obj(
+          "error" -> "credentialId and serviceName must be provided"
+        )
+
+        verifyNoInteractions(mockEuVatService)
+      }
+
+      "return 400 when credentialId contains only whitespace" in new SetUp {
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            "   ",
+            serviceName,
+            gracePeriod
+          )(fakeRequest)
+
+        status(result) shouldBe BAD_REQUEST
+
+        verifyNoInteractions(mockEuVatService)
+      }
+
+      "return 400 when serviceName contains only whitespace" in new SetUp {
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            credentialId,
+            "   ",
+            gracePeriod
+          )(fakeRequest)
+
+        status(result) shouldBe BAD_REQUEST
+
+        verifyNoInteractions(mockEuVatService)
+      }
+
+      "return 500 when the database call fails" in new SetUp {
+        val exception = new RuntimeException("DB error")
+
+        when(
+          mockEuVatService.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )
+        ).thenReturn(Future.failed(exception))
+
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )(fakeRequest)
+
+        status(result) shouldBe INTERNAL_SERVER_ERROR
+
+        contentAsJson(result) shouldBe Json.obj(
+          "error" -> "Failed to retrieve client list download status"
+        )
+      }
+
+      "pass a custom grace period to the service" in new SetUp {
+        val customGracePeriod = 3600
+
+        when(
+          mockEuVatService.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            customGracePeriod
+          )
+        ).thenReturn(Future.successful(1))
+
+        val result: Future[Result] =
+          controller.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            customGracePeriod
+          )(fakeRequest)
+
+        status(result) shouldBe OK
+
+        verify(mockEuVatService).getClientListDownloadStatus(
+          credentialId,
+          serviceName,
+          customGracePeriod
+        )
+      }
+
+    }
+
   }
 
   private class SetUp {

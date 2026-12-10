@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.rdsdatacacheproxy.euvat.repositories
 
+import oracle.jdbc.OracleTypes
 import org.mockito.ArgumentMatchers.*
 import org.mockito.Mockito.*
 import org.scalatest.BeforeAndAfter
@@ -113,6 +114,100 @@ class EuVatCacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeAndA
     val result = repository.getTraderByVrn(vrn).futureValue
 
     result shouldBe None
+  }
+
+  "getClientListDownloadStatus" should "return -1 when an update is required" in {
+    val credentialId = "123456"
+    val serviceName = "EUVAT"
+    val gracePeriod = 14400
+
+    when(mockCallableStatement.getInt("p_status")).thenReturn(-1)
+
+    val result = repository
+      .getClientListDownloadStatus(credentialId, serviceName, gracePeriod)
+      .futureValue
+
+    result shouldBe -1
+
+    verify(mockCallableStatement).setString("p_credentialId", credentialId)
+    verify(mockCallableStatement).setString("p_service", serviceName)
+    verify(mockCallableStatement).setInt("p_gracePeriod", gracePeriod)
+    verify(mockCallableStatement).registerOutParameter("p_status", OracleTypes.NUMBER)
+    verify(mockCallableStatement).execute()
+    verify(mockCallableStatement).close()
+  }
+
+  "getClientListDownloadStatus" should "return 0 when an update is in progress" in {
+    when(mockCallableStatement.getInt("p_status")).thenReturn(0)
+
+    val result = repository
+      .getClientListDownloadStatus("123456", "EUVAT", 14400)
+      .futureValue
+
+    result shouldBe 0
+  }
+
+  "getClientListDownloadStatus" should "return 1 when the last update succeeded" in {
+    when(mockCallableStatement.getInt("p_status")).thenReturn(1)
+
+    val result = repository
+      .getClientListDownloadStatus("123456", "EUVAT", 14400)
+      .futureValue
+
+    result shouldBe 1
+  }
+
+  "getClientListDownloadStatus" should "return 2 when the last update failed" in {
+    when(mockCallableStatement.getInt("p_status")).thenReturn(2)
+
+    val result = repository
+      .getClientListDownloadStatus("123456", "EUVAT", 14400)
+      .futureValue
+
+    result shouldBe 2
+  }
+
+  "getClientListDownloadStatus" should "pass a custom grace period to the stored procedure" in {
+    val credentialId = "123456"
+    val serviceName = "EUVAT"
+    val gracePeriod = 3600
+
+    when(mockCallableStatement.getInt("p_status")).thenReturn(1)
+
+    val result = repository
+      .getClientListDownloadStatus(credentialId, serviceName, gracePeriod)
+      .futureValue
+
+    result shouldBe 1
+
+    verify(mockCallableStatement).setInt("p_gracePeriod", gracePeriod)
+  }
+
+  "getClientListDownloadStatus" should "propagate database exceptions" in {
+    val exception = new java.sql.SQLException("Database error")
+
+    when(mockCallableStatement.execute()).thenThrow(exception)
+
+    val result = repository
+      .getClientListDownloadStatus("123456", "EUVAT", 14400)
+
+    val thrown = result.failed.futureValue
+
+    thrown shouldBe exception
+
+    verify(mockCallableStatement).close()
+  }
+
+  "getClientListDownloadStatus" should "propagate exceptions when preparing the stored procedure" in {
+    val exception = new java.sql.SQLException("Failed to prepare statement")
+
+    when(mockConnection.prepareCall(any[String]))
+      .thenThrow(exception)
+
+    val result = repository
+      .getClientListDownloadStatus("123456", "EUVAT", 14400)
+
+    result.failed.futureValue shouldBe exception
   }
 
 }
