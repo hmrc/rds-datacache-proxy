@@ -180,21 +180,21 @@ class NovaFilingAppControllerSpec extends SpecBase {
 
   "NovaFilingAppController#getVehicleStatus" - {
 
-    "return 200 with vehicle details when vehicle is found" in new SetUp {
+    "return 200 with every vehicle found" in new SetUp {
       when(mockNovaDataSource.getVehicleStatusDetails(any[String]))
-        .thenReturn(Future.successful(Some(testVehicle)))
+        .thenReturn(Future.successful(List(testVehicle)))
 
       val result: Future[Result] = controller.getVehicleStatus("WBA12345678901234")(fakeRequest)
 
       status(result) mustBe OK
       contentType(result) mustBe Some("application/json")
-      contentAsJson(result) mustBe Json.toJson(testVehicle)
+      contentAsJson(result) mustBe Json.toJson(List(testVehicle))
       verify(mockNovaDataSource).getVehicleStatusDetails("WBA12345678901234")
     }
 
     "return 404 when vehicle is not found" in new SetUp {
       when(mockNovaDataSource.getVehicleStatusDetails(any[String]))
-        .thenReturn(Future.successful(None))
+        .thenReturn(Future.successful(Nil))
 
       val result: Future[Result] = controller.getVehicleStatus("WBA12345678901234")(fakeRequest)
 

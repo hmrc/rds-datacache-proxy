@@ -61,9 +61,9 @@ class NovaFilingAppController @Inject() (
       novaDataSource
         .getVehicleStatusDetails(vin)
         .map {
-          case Some(details) => Ok(Json.toJson(details))
-          case None =>
+          case Nil =>
             NotFound(Json.obj("code" -> "VEHICLE_NOT_FOUND", "message" -> s"No vehicle found for VIN $vin"))
+          case vehicles => Ok(Json.toJson(vehicles))
         }
         .recover { case ex: Exception =>
           logger.error(s"[NOVA] Error retrieving vehicle status for vin=$vin", ex)

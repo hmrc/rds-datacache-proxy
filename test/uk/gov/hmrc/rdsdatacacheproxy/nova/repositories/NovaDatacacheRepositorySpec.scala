@@ -455,11 +455,11 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
 
   // ─── getVehicleStatusDetails ─────────────────────────────────────────────────
 
-  "getVehicleStatusDetails" should "return Some(VehicleStatusDetails) with derived secured and imported booleans" in {
+  "getVehicleStatusDetails" should "return the vehicle with derived secured and imported booleans" in {
     val vehicleRs = mock(classOf[ResultSet])
 
     when(mockCs.getObject(2, classOf[ResultSet])).thenReturn(vehicleRs)
-    when(vehicleRs.next()).thenReturn(true)
+    when(vehicleRs.next()).thenReturn(true, false)
     when(vehicleRs.getString("p_vin")).thenReturn("WBA12345678901234")
     when(vehicleRs.getString("p_nova_ref")).thenReturn("NOVA26E100001")
     when(vehicleRs.getString("p_make")).thenReturn("BMW")
@@ -473,13 +473,13 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
 
     val result = repository.getVehicleStatusDetails("WBA12345678901234").futureValue
 
-    result              shouldBe defined
-    result.get.vin      shouldBe "WBA12345678901234"
-    result.get.novaRef  shouldBe Some("NOVA26E100001")
-    result.get.make     shouldBe Some("BMW")
-    result.get.mileage  shouldBe Some(5000)
-    result.get.secured  shouldBe true
-    result.get.imported shouldBe true
+    result.size          shouldBe 1
+    result.head.vin      shouldBe "WBA12345678901234"
+    result.head.novaRef  shouldBe Some("NOVA26E100001")
+    result.head.make     shouldBe Some("BMW")
+    result.head.mileage  shouldBe Some(5000)
+    result.head.secured  shouldBe true
+    result.head.imported shouldBe true
 
     verify(mockCs).setString(1, "WBA12345678901234")
     verify(mockCs).registerOutParameter(2, OracleTypes.CURSOR)
@@ -491,7 +491,7 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     val vehicleRs = mock(classOf[ResultSet])
 
     when(mockCs.getObject(2, classOf[ResultSet])).thenReturn(vehicleRs)
-    when(vehicleRs.next()).thenReturn(true)
+    when(vehicleRs.next()).thenReturn(true, false)
     when(vehicleRs.getString("p_vin")).thenReturn("WBA12345678901234")
     when(vehicleRs.getString("p_nova_ref")).thenReturn(null)
     when(vehicleRs.getString("p_make")).thenReturn(null)
@@ -504,18 +504,30 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
 
     val result = repository.getVehicleStatusDetails("WBA12345678901234").futureValue
 
-    result.get.secured  shouldBe false
-    result.get.imported shouldBe false
+    result.head.secured  shouldBe false
+    result.head.imported shouldBe false
   }
 
-  "getVehicleStatusDetails" should "return None when the cursor is empty" in {
+  "getVehicleStatusDetails" should "return every vehicle when the cursor has more than one row" in {
+    val vehicleRs = mock(classOf[ResultSet])
+
+    when(mockCs.getObject(2, classOf[ResultSet])).thenReturn(vehicleRs)
+    when(vehicleRs.next()).thenReturn(true, true, false)
+    when(vehicleRs.getString("p_vin")).thenReturn("AAA1234567", "BBB1234567")
+
+    val result = repository.getVehicleStatusDetails("1234567").futureValue
+
+    result.map(_.vin) shouldBe List("AAA1234567", "BBB1234567")
+  }
+
+  "getVehicleStatusDetails" should "return no vehicles when the cursor is empty" in {
     val emptyRs = mock(classOf[ResultSet])
     when(mockCs.getObject(2, classOf[ResultSet])).thenReturn(emptyRs)
     when(emptyRs.next()).thenReturn(false)
 
     val result = repository.getVehicleStatusDetails("UNKNOWN_VIN").futureValue
 
-    result shouldBe None
+    result shouldBe Nil
   }
 
   // ─── getVehicleCalculationData ───────────────────────────────────────────────
