@@ -29,7 +29,7 @@ import scala.util.Using
 class EuVatCacheRepository @Inject() (@NamedDatabase("euvat") db: Database)(implicit ec: ExecutionContext) extends Logging {
 
   def getTraderByVrn(vrn: String): Future[Option[TradersKnownFacts]] = {
-    logger.info(s"************* calling stored procedure getTraderByVrn for VRN: $vrn")
+    logger.info(s"Calling stored procedure getTraderByVrn for VRN: $vrn")
     Future {
       db.withConnection { connection =>
         Using.resource(connection.prepareCall("{call EUVAT_FILING_DC_KF.getTraderByVRN(?, ?)}")) { stmt =>
@@ -57,7 +57,8 @@ class EuVatCacheRepository @Inject() (@NamedDatabase("euvat") db: Database)(impl
                   tradeClass             = Option(cursor.getString("trade_class")),
                   dateOfRegistration     = Option(cursor.getTimestamp("date_of_reg")).map(_.toLocalDateTime),
                   dateOfDeregistration   = Option(cursor.getTimestamp("date_of_dereg")).map(_.toLocalDateTime),
-                  missingTraderIndicator = Option(cursor.getString("missing_trader_ind"))
+                  missingTraderIndicator = Option(cursor.getString("missing_trader_ind")),
+                  singleMarketIndicator  = Option(cursor.getBigDecimal("single_market_ind")).map(_.intValue)
                 )
               )
             }
