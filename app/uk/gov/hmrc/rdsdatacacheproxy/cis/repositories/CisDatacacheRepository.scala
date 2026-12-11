@@ -66,10 +66,16 @@ class CisDatacacheRepository @Inject() (
   private def aoDistrict(rs: ResultSet): Option[String] =
     str(rs, "AO_DISTRICT").map(d => if (d.forall(_.isDigit)) d.reverse.padTo(3, '0').reverse else d)
 
+  // TAX_OFFICE_NUMBER is a NUMBER(3,0) column so leading zeros are lost (064 -> 64); a tax office number is always 3 digits
+  private def taxOfficeNumber(rs: ResultSet): String =
+    str(rs, "TAX_OFFICE_NUMBER")
+      .map(t => if (t.forall(_.isDigit)) t.reverse.padTo(3, '0').reverse else t)
+      .getOrElse("")
+
   private def toCisTaxpayer(rs: ResultSet): CisTaxpayer =
     CisTaxpayer(
       uniqueId          = str(rs, "UNIQUE_ID").getOrElse(""),
-      taxOfficeNumber   = str(rs, "TAX_OFFICE_NUMBER").getOrElse(""),
+      taxOfficeNumber   = taxOfficeNumber(rs),
       taxOfficeRef      = str(rs, "TAX_OFFICE_REF").getOrElse(""),
       aoDistrict        = aoDistrict(rs),
       aoPayType         = str(rs, "AO_PAY_TYPE"),
@@ -89,7 +95,7 @@ class CisDatacacheRepository @Inject() (
   private def toCisTaxpayerSearchResult(rs: ResultSet): CisTaxpayerSearchResult =
     CisTaxpayerSearchResult(
       uniqueId          = str(rs, "UNIQUE_ID").getOrElse(""),
-      taxOfficeNumber   = str(rs, "TAX_OFFICE_NUMBER").getOrElse(""),
+      taxOfficeNumber   = taxOfficeNumber(rs),
       taxOfficeRef      = str(rs, "TAX_OFFICE_REF").getOrElse(""),
       aoDistrict        = aoDistrict(rs),
       aoPayType         = str(rs, "AO_PAY_TYPE"),

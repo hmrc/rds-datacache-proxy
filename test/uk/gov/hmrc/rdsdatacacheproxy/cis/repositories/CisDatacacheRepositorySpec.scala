@@ -123,6 +123,52 @@ final class CisDatacacheRepositorySpec extends AnyWordSpec with Matchers with Sc
     repo.getCisTaxpayerByTaxRef("70", "AB456").futureValue.value.aoDistrict mustBe Some("070")
   }
 
+  "left-pad a numeric TAX_OFFICE_NUMBER to 3 digits" in {
+    val db = mock(classOf[Database])
+    val conn = mock(classOf[java.sql.Connection])
+    val cs = mock(classOf[CallableStatement])
+    val rs = mock(classOf[ResultSet])
+
+    when(db.withConnection(anyArg())).thenAnswer { inv =>
+      val f = inv.getArgument(0, classOf[java.sql.Connection => Any])
+      f(conn)
+    }
+    when(conn.prepareCall(anyArg[String])).thenReturn(cs)
+    when(cs.getObject(eqTo(3), eqTo(classOf[ResultSet]))).thenReturn(rs)
+
+    when(rs.next()).thenReturn(true, false)
+    when(rs.getString("UNIQUE_ID")).thenReturn("1")
+    when(rs.getString("TAX_OFFICE_NUMBER")).thenReturn("64")
+    when(rs.getString("TAX_OFFICE_REF")).thenReturn("XA55865")
+
+    val repo = new CisDatacacheRepository(db)
+
+    repo.getCisTaxpayerByTaxRef("64", "XA55865").futureValue.value.taxOfficeNumber mustBe "064"
+  }
+
+  "leave a 3 digit TAX_OFFICE_NUMBER unchanged" in {
+    val db = mock(classOf[Database])
+    val conn = mock(classOf[java.sql.Connection])
+    val cs = mock(classOf[CallableStatement])
+    val rs = mock(classOf[ResultSet])
+
+    when(db.withConnection(anyArg())).thenAnswer { inv =>
+      val f = inv.getArgument(0, classOf[java.sql.Connection => Any])
+      f(conn)
+    }
+    when(conn.prepareCall(anyArg[String])).thenReturn(cs)
+    when(cs.getObject(eqTo(3), eqTo(classOf[ResultSet]))).thenReturn(rs)
+
+    when(rs.next()).thenReturn(true, false)
+    when(rs.getString("UNIQUE_ID")).thenReturn("1")
+    when(rs.getString("TAX_OFFICE_NUMBER")).thenReturn("120")
+    when(rs.getString("TAX_OFFICE_REF")).thenReturn("AB456")
+
+    val repo = new CisDatacacheRepository(db)
+
+    repo.getCisTaxpayerByTaxRef("120", "AB456").futureValue.value.taxOfficeNumber mustBe "120"
+  }
+
   "return Some(taxpayers)  on two-row cursor" in {
     val db = mock(classOf[Database])
     val conn = mock(classOf[java.sql.Connection])
