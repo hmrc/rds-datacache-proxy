@@ -73,9 +73,9 @@ class NovaDatacacheRepository @Inject() (
   private def isYes(rs: ResultSet, col: String): Boolean =
     str(rs, col).exists(v => v.equalsIgnoreCase("Y") || v == "1")
 
-  private def emptyTraderResponseForZeroVrn: TraderResponse =
+  private def emptyTraderResponse(vrn: String): TraderResponse =
     TraderResponse(
-      vrn                   = "0",
+      vrn                   = vrn,
       status                = None,
       traderName            = None,
       tradingName           = None,
@@ -188,39 +188,26 @@ class NovaDatacacheRepository @Inject() (
           val clientDetailRs = cs.getObject(8, classOf[ResultSet])
 
           try {
-            if (userInfoRs == null || !userInfoRs.next()) {
-              if (userVrn.trim == "0") {
-                val clientTrader = clientVrn.flatMap { vrn =>
-                  if (clientInfoRs != null && clientInfoRs.next()) {
-                    clientAddrRs.next()
-                    clientDetailRs.next()
-                    Some(toTraderResponse(vrn, clientInfoRs, clientAddrRs, clientDetailRs))
-                  } else {
-                    None
-                  }
-                }
-                Some(TraderDetailsResponse(emptyTraderResponseForZeroVrn, clientTrader))
+            val userTrader =
+              if (userInfoRs == null || !userInfoRs.next()) {
+                emptyTraderResponse(userVrn.trim)
+              } else {
+                userAddrRs.next()
+                userDetailRs.next()
+                toTraderResponse(userVrn, userInfoRs, userAddrRs, userDetailRs)
+              }
+
+            val clientTrader = clientVrn.flatMap { vrn =>
+              if (clientInfoRs != null && clientInfoRs.next()) {
+                clientAddrRs.next()
+                clientDetailRs.next()
+                Some(toTraderResponse(vrn, clientInfoRs, clientAddrRs, clientDetailRs))
               } else {
                 None
               }
-            } else {
-              userAddrRs.next()
-              userDetailRs.next()
-
-              val userTrader = toTraderResponse(userVrn, userInfoRs, userAddrRs, userDetailRs)
-
-              val clientTrader = clientVrn.flatMap { vrn =>
-                if (clientInfoRs != null && clientInfoRs.next()) {
-                  clientAddrRs.next()
-                  clientDetailRs.next()
-                  Some(toTraderResponse(vrn, clientInfoRs, clientAddrRs, clientDetailRs))
-                } else {
-                  None
-                }
-              }
-
-              Some(TraderDetailsResponse(userTrader, clientTrader))
             }
+
+            Some(TraderDetailsResponse(userTrader, clientTrader))
           } finally {
             if (userInfoRs != null) userInfoRs.close()
             if (userAddrRs != null) userAddrRs.close()

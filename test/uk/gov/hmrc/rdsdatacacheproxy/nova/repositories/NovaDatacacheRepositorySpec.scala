@@ -142,7 +142,7 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     verify(mockCs).setString(2, "987654321")
   }
 
-  "getTraderDetails" should "return None when user info cursor is empty" in {
+  "getTraderDetails" should "return empty user details for the given VRN when user info cursor is empty" in {
     val emptyRs = mock(classOf[ResultSet])
     when(mockCs.getObject(3, classOf[ResultSet])).thenReturn(emptyRs)
     when(mockCs.getObject(4, classOf[ResultSet])).thenReturn(emptyRs)
@@ -153,7 +153,43 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     when(emptyRs.next()).thenReturn(false)
 
     val result = repository.getTraderDetails("000000000", None).futureValue
-    result shouldBe None
+
+    result                           shouldBe defined
+    result.get.userTrader.vrn        shouldBe "000000000"
+    result.get.userTrader.traderName shouldBe None
+    result.get.clientTrader          shouldBe None
+  }
+
+  "getTraderDetails" should "still return the client's details when a non-zero userVrn has no user row" in {
+    val emptyUserInfoRs = mock(classOf[ResultSet])
+    val emptyUserAddrRs = mock(classOf[ResultSet])
+    val emptyUserDetailRs = mock(classOf[ResultSet])
+    val clientInfoRs = mock(classOf[ResultSet])
+    val clientAddrRs = mock(classOf[ResultSet])
+    val clientDetailRs = mock(classOf[ResultSet])
+
+    when(mockCs.getObject(3, classOf[ResultSet])).thenReturn(emptyUserInfoRs)
+    when(mockCs.getObject(4, classOf[ResultSet])).thenReturn(emptyUserAddrRs)
+    when(mockCs.getObject(5, classOf[ResultSet])).thenReturn(clientInfoRs)
+    when(mockCs.getObject(6, classOf[ResultSet])).thenReturn(clientAddrRs)
+    when(mockCs.getObject(7, classOf[ResultSet])).thenReturn(emptyUserDetailRs)
+    when(mockCs.getObject(8, classOf[ResultSet])).thenReturn(clientDetailRs)
+
+    when(emptyUserInfoRs.next()).thenReturn(false)
+    when(clientInfoRs.next()).thenReturn(true)
+    when(clientAddrRs.next()).thenReturn(true)
+    when(clientDetailRs.next()).thenReturn(true)
+
+    stubTraderInfoRs(clientInfoRs, traderName = "Client Ltd")
+    stubAddrContactRs(clientAddrRs)
+    stubTraderDetailsRs(clientDetailRs)
+
+    val result = repository.getTraderDetails("123456789", Some("987654321")).futureValue
+
+    result                                 shouldBe defined
+    result.get.userTrader.vrn              shouldBe "123456789"
+    result.get.userTrader.traderName       shouldBe None
+    result.get.clientTrader.get.traderName shouldBe Some("Client Ltd")
   }
 
   "getTraderDetails" should "return the client's details with empty user details for userTrader when userVrn is '0'" in {
