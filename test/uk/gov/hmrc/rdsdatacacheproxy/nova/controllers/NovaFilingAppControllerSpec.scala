@@ -269,6 +269,26 @@ class NovaFilingAppControllerSpec extends SpecBase {
       verifyNoInteractions(mockNovaDataSource)
     }
 
+    "return 400 when the only parameter given is blank" in new SetUp {
+      val result: Future[Result] =
+        controller.getVehicleCalculationData(Some(""), None, None)(fakeRequest)
+
+      status(result) mustBe BAD_REQUEST
+      (contentAsJson(result) \ "error").as[String] mustBe "fromCurrency, invoiceDate or arrivalDate must be provided"
+      verifyNoInteractions(mockNovaDataSource)
+    }
+
+    "treat blank parameters as missing" in new SetUp {
+      when(mockNovaDataSource.getVehicleCalculationData(any[Option[String]], any[Option[LocalDate]], any[Option[LocalDate]]))
+        .thenReturn(Future.successful(testCalcData))
+
+      val result: Future[Result] =
+        controller.getVehicleCalculationData(Some(" "), Some(""), Some("2024-02-01"))(fakeRequest)
+
+      status(result) mustBe OK
+      verify(mockNovaDataSource).getVehicleCalculationData(None, None, Some(LocalDate.parse("2024-02-01")))
+    }
+
     "return 400 when invoiceDate is not a valid date" in new SetUp {
       val result: Future[Result] =
         controller.getVehicleCalculationData(Some("EUR"), Some("not-a-date"), Some("2024-02-01"))(fakeRequest)

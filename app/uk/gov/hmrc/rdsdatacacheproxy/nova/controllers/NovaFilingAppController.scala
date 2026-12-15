@@ -77,13 +77,14 @@ class NovaFilingAppController @Inject() (
     invoiceDate: Option[String],
     arrivalDate: Option[String]
   ): Action[AnyContent] = authorise.async { implicit request =>
+    val currency = nonBlank(fromCurrency)
     val parsedDates = for {
-      _ <- Either.cond(fromCurrency.isDefined || invoiceDate.isDefined || arrivalDate.isDefined,
+      _ <- Either.cond(currency.isDefined || nonBlank(invoiceDate).isDefined || nonBlank(arrivalDate).isDefined,
                        (),
                        "fromCurrency, invoiceDate or arrivalDate must be provided"
                       )
-      invoice <- parseDate(invoiceDate, "invoiceDate")
-      arrival <- parseDate(arrivalDate, "arrivalDate")
+      invoice <- parseDate(nonBlank(invoiceDate), "invoiceDate")
+      arrival <- parseDate(nonBlank(arrivalDate), "arrivalDate")
     } yield (invoice, arrival)
 
     parsedDates match {
@@ -91,7 +92,7 @@ class NovaFilingAppController @Inject() (
         Future.successful(BadRequest(Json.obj("error" -> errorMsg)))
       case Right((invoice, arrival)) =>
         novaDataSource
-          .getVehicleCalculationData(fromCurrency, invoice, arrival)
+          .getVehicleCalculationData(currency, invoice, arrival)
           .map(data => Ok(Json.toJson(data)))
           .recover { case ex: Exception =>
             logger.error(
@@ -126,6 +127,9 @@ class NovaFilingAppController @Inject() (
         }
     }
   }
+
+  private def nonBlank(value: Option[String]): Option[String] =
+    value.map(_.trim).filter(_.nonEmpty)
 
   private def parseDate(value: Option[String], paramName: String): Either[String, Option[LocalDate]] =
     try Right(value.map(LocalDate.parse))
