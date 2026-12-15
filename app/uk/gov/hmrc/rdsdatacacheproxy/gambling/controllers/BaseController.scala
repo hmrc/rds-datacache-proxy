@@ -27,7 +27,7 @@ trait BaseController extends BackendController {
     error match {
       case InvalidRegimeCode | InvalidRegNumber | InvalidStatus | InvalidPostCode =>
         BadRequest(Json.toJson(error))
-      case StatementNotFound | MGDBusinessNotFound =>
+      case StatementNotFound =>
         NotFound(Json.toJson(error))
       case UnexpectedError | InvalidClientListStatus =>
         InternalServerError(Json.toJson(error))

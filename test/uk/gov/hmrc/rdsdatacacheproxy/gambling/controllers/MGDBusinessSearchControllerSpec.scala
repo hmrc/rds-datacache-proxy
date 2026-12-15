@@ -24,7 +24,7 @@ import play.api.mvc.Result
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.rdsdatacacheproxy.base.SpecBase
-import uk.gov.hmrc.rdsdatacacheproxy.gambling.models.errors.StatementError.{InvalidPostCode, InvalidRegimeCode, MGDBusinessNotFound, UnexpectedError}
+import uk.gov.hmrc.rdsdatacacheproxy.gambling.models.errors.StatementError.{InvalidPostCode, InvalidRegimeCode, UnexpectedError}
 import uk.gov.hmrc.rdsdatacacheproxy.gambling.services.MGDBusinessSearchService
 import uk.gov.hmrc.rdsdatacacheproxy.shared.utils.GamblingTestUtil.validResponseMGDBusinessSearch
 
@@ -59,6 +59,22 @@ class MGDBusinessSearchControllerSpec extends SpecBase with MockitoSugar {
       verifyNoMoreInteractions(mockService)
     }
 
+    "returns 200 with empty results when no registered businesses are found" in new Setup {
+      val emptyResponse = validResponseMGDBusinessSearch.copy(items = Seq.empty, totalRows = BigDecimal(0))
+
+      when(mockService.getMGDBusinessSearch(eqTo(validRegime), eqTo("SW1A 2AA"), eqTo(1), eqTo(10))(any()))
+        .thenReturn(Future.successful(Right(emptyResponse)))
+
+      val req = FakeRequest(GET, s"/gambling/registered-business/$validRegime/SW1A%202AA")
+      val res: Future[Result] = controller.getMGDBusinessSearch(validRegime, "SW1A 2AA", 1, 10)(req)
+      status(res) mustBe OK
+      contentType(res) mustBe Some(JSON)
+      contentAsJson(res) mustBe Json.toJson(emptyResponse)
+
+      verify(mockService).getMGDBusinessSearch(eqTo(validRegime), eqTo("SW1A 2AA"), eqTo(1), eqTo(10))(any())
+      verifyNoMoreInteractions(mockService)
+    }
+
     "returns 400 when InvalidRegimeCode" in new Setup {
       when(mockService.getMGDBusinessSearch(any(), any(), any(), any())(any())).thenReturn(Future.successful(Left(InvalidRegimeCode)))
 
@@ -79,17 +95,6 @@ class MGDBusinessSearchControllerSpec extends SpecBase with MockitoSugar {
       contentAsJson(res) mustBe Json.obj("code" -> "INVALID_POSTCODE", "message" -> InvalidPostCode.message)
 
       verify(mockService).getMGDBusinessSearch(eqTo(validRegime), eqTo("  "), eqTo(1), eqTo(10))(any())
-    }
-
-    "returns 404 when MGDBusinessNotFound" in new Setup {
-
-      when(mockService.getMGDBusinessSearch(any(), any(), any(), any())(any())).thenReturn(Future.successful(Left(MGDBusinessNotFound)))
-
-      val req = FakeRequest(GET, s"/gambling/registered-business/$validRegime/SW1A%202AA")
-      val res: Future[Result] = controller.getMGDBusinessSearch(validRegime, "SW1A 2AA", 1, 10)(req)
-      status(res) mustBe NOT_FOUND
-      contentAsJson(res) mustBe Json.obj("code" -> "NOT_FOUND", "message" -> "No registered businesses found for the given postcode")
-      verify(mockService).getMGDBusinessSearch(eqTo(validRegime), eqTo("SW1A 2AA"), eqTo(1), eqTo(10))(any())
     }
 
     "returns 500 when UnexpectedError" in new Setup {
