@@ -80,14 +80,15 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
 
     val result = repository.getTraderDetails("123456789", None).futureValue
 
-    result                              shouldBe defined
-    result.get.userTrader.vrn           shouldBe "123456789"
-    result.get.userTrader.traderName    shouldBe Some("Test Trader Ltd")
-    result.get.userTrader.postcode      shouldBe Some("TE1 1ST")
-    result.get.userTrader.redundant     shouldBe Some(false)
-    result.get.userTrader.insolvent     shouldBe Some(false)
-    result.get.userTrader.missingTrader shouldBe Some(false)
-    result.get.clientTrader             shouldBe None
+    result                               shouldBe defined
+    result.get.userTrader.vrn            shouldBe "123456789"
+    result.get.userTrader.traderName     shouldBe Some("Test Trader Ltd")
+    result.get.userTrader.postcode       shouldBe Some("TE1 1ST")
+    result.get.userTrader.redundant      shouldBe Some(false)
+    result.get.userTrader.insolvent      shouldBe Some(false)
+    result.get.userTrader.insolvencyCode shouldBe Some(0)
+    result.get.userTrader.missingTrader  shouldBe Some(false)
+    result.get.clientTrader              shouldBe None
 
     verify(mockCs).setString(1, "123456789")
     verify(mockCs).setNull(2, Types.VARCHAR)
@@ -224,10 +225,45 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     result.get.userTrader.postcode         shouldBe None
     result.get.userTrader.redundant        shouldBe None
     result.get.userTrader.insolvent        shouldBe None
+    result.get.userTrader.insolvencyCode   shouldBe None
     result.get.userTrader.missingTrader    shouldBe None
     result.get.clientTrader                shouldBe defined
     result.get.clientTrader.get.vrn        shouldBe "987654321"
     result.get.clientTrader.get.traderName shouldBe Some("Client Ltd")
+  }
+
+  "getTraderDetails" should "return the insolvency code and treat only codes 1-4, 8 and 9 as insolvent, like legacy" in {
+    val expected = Map(0 -> false, 1 -> true, 2 -> true, 3 -> true, 4 -> true, 5 -> false, 6 -> false, 7 -> false, 8 -> true, 9 -> true)
+
+    expected.foreach { case (code, insolvent) =>
+      val infoRs = mock(classOf[ResultSet])
+      val addrRs = mock(classOf[ResultSet])
+      val detailRs = mock(classOf[ResultSet])
+      val emptyRs = mock(classOf[ResultSet])
+
+      when(mockCs.getObject(3, classOf[ResultSet])).thenReturn(infoRs)
+      when(mockCs.getObject(4, classOf[ResultSet])).thenReturn(addrRs)
+      when(mockCs.getObject(5, classOf[ResultSet])).thenReturn(emptyRs)
+      when(mockCs.getObject(6, classOf[ResultSet])).thenReturn(emptyRs)
+      when(mockCs.getObject(7, classOf[ResultSet])).thenReturn(detailRs)
+      when(mockCs.getObject(8, classOf[ResultSet])).thenReturn(emptyRs)
+
+      when(infoRs.next()).thenReturn(true)
+      when(addrRs.next()).thenReturn(true)
+      when(detailRs.next()).thenReturn(true)
+      when(emptyRs.next()).thenReturn(false)
+
+      stubTraderInfoRs(infoRs)
+      stubAddrContactRs(addrRs, insolvencyStatus = code)
+      stubTraderDetailsRs(detailRs)
+
+      val trader = repository.getTraderDetails("123456789", None).futureValue.get.userTrader
+
+      withClue(s"INSOLVENCY_STATUS $code: ") {
+        trader.insolvencyCode shouldBe Some(code)
+        trader.insolvent      shouldBe Some(insolvent)
+      }
+    }
   }
 
   "getTraderDetails" should "trim whitespace around userVrn '0' before applying the empty-user rule" in {
@@ -744,9 +780,9 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     when(rs.getString("RETURN_STAGGER")).thenReturn("MAR")
   }
 
-  private def stubAddrContactRs(rs: ResultSet): Unit = {
+  private def stubAddrContactRs(rs: ResultSet, insolvencyStatus: Int = 0): Unit = {
     when(rs.getString("REDUNDANT_TRADER")).thenReturn("N")
-    when(rs.getInt("INSOLVENCY_STATUS")).thenReturn(0)
+    when(rs.getInt("INSOLVENCY_STATUS")).thenReturn(insolvencyStatus)
     when(rs.getString("DAYTIME_PHONE")).thenReturn("01234567890")
     when(rs.getString("MOBILE_PHONE")).thenReturn(null)
   }

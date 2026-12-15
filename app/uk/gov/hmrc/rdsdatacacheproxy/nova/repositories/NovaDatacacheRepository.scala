@@ -97,6 +97,7 @@ class NovaDatacacheRepository @Inject() (
       returnStagger         = None,
       redundant             = None,
       insolvent             = None,
+      insolvencyCode        = None,
       missingTrader         = None
     )
 
@@ -125,7 +126,9 @@ class NovaDatacacheRepository @Inject() (
     val returnStagger = str(infoRs, "RETURN_STAGGER")
 
     val redundant = Some(isYes(addrRs, "REDUNDANT_TRADER"))
-    val insolvent = Some(Option(addrRs.getInt("INSOLVENCY_STATUS")).exists(_ != 0))
+    // Same as legacy GetAllTraderClientDetailsSP: only codes 1-4, 8 and 9 mean insolvent
+    val insolvencyCode = Option(addrRs.getInt("INSOLVENCY_STATUS"))
+    val insolvent = insolvencyCode.map(code => (1 to 4).contains(code) || code == 8 || code == 9)
     val phoneNumber = str(addrRs, "DAYTIME_PHONE")
     val mobileNumber = str(addrRs, "MOBILE_PHONE")
 
@@ -154,6 +157,7 @@ class NovaDatacacheRepository @Inject() (
       returnStagger         = returnStagger,
       redundant             = redundant,
       insolvent             = insolvent,
+      insolvencyCode        = insolvencyCode,
       missingTrader         = missingTrader
     )
   }

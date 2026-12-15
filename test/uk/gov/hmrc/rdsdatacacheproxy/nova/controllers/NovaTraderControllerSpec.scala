@@ -52,6 +52,7 @@ class NovaTraderControllerSpec extends SpecBase {
     returnStagger         = Some("MAR"),
     redundant             = Some(false),
     insolvent             = Some(false),
+    insolvencyCode        = Some(0),
     missingTrader         = Some(false)
   )
 
@@ -71,6 +72,7 @@ class NovaTraderControllerSpec extends SpecBase {
       status(result) mustBe OK
       contentType(result) mustBe Some("application/json")
       contentAsJson(result) mustBe Json.toJson(testDetailsNoClient)
+      (contentAsJson(result) \ "userTrader" \ "insolvencyCode").as[Int] mustBe 0
       verify(mockNovaDataSource).getTraderDetails("123456789", None)
     }
 
@@ -167,6 +169,7 @@ class NovaTraderControllerSpec extends SpecBase {
         returnStagger         = None,
         redundant             = None,
         insolvent             = None,
+        insolvencyCode        = None,
         missingTrader         = None
       )
       val detailsForZeroUserVrn: TraderDetailsResponse =
