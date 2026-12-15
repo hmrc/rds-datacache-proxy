@@ -41,6 +41,7 @@ case class TraderResponse(
   returnStagger: Option[String],
   redundant: Option[Boolean],
   insolvent: Option[Boolean],
+  insolvencyCode: Option[Int],
   missingTrader: Option[Boolean]
 )
 
