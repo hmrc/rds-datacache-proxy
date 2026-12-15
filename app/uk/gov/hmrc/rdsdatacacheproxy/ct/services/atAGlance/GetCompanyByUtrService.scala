@@ -26,7 +26,7 @@ import scala.concurrent.Future
 class GetCompanyByUtrService @Inject() (getCompanyByUtrRepository: GetCompanyByUtrRepository) extends Logging {
 
   def getCompanyByUtr(taxRef: Long): Future[CompanyByUtr] = {
-    logger.info(s"Calling repository for UTR : $taxRef")
+    logger.info(s"Calling getCompanyByUtrRepository")
     getCompanyByUtrRepository.getCompanyByUtr(taxRef)
   }
 }
