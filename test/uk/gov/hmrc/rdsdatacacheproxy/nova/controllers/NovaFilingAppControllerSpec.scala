@@ -180,21 +180,21 @@ class NovaFilingAppControllerSpec extends SpecBase {
 
   "NovaFilingAppController#getVehicleStatus" - {
 
-    "return 200 with vehicle details when vehicle is found" in new SetUp {
+    "return 200 with every vehicle found" in new SetUp {
       when(mockNovaDataSource.getVehicleStatusDetails(any[String]))
-        .thenReturn(Future.successful(Some(testVehicle)))
+        .thenReturn(Future.successful(List(testVehicle)))
 
       val result: Future[Result] = controller.getVehicleStatus("WBA12345678901234")(fakeRequest)
 
       status(result) mustBe OK
       contentType(result) mustBe Some("application/json")
-      contentAsJson(result) mustBe Json.toJson(testVehicle)
+      contentAsJson(result) mustBe Json.toJson(List(testVehicle))
       verify(mockNovaDataSource).getVehicleStatusDetails("WBA12345678901234")
     }
 
     "return 404 when vehicle is not found" in new SetUp {
       when(mockNovaDataSource.getVehicleStatusDetails(any[String]))
-        .thenReturn(Future.successful(None))
+        .thenReturn(Future.successful(Nil))
 
       val result: Future[Result] = controller.getVehicleStatus("WBA12345678901234")(fakeRequest)
 
@@ -267,6 +267,26 @@ class NovaFilingAppControllerSpec extends SpecBase {
       status(result) mustBe BAD_REQUEST
       (contentAsJson(result) \ "error").as[String] mustBe "fromCurrency, invoiceDate or arrivalDate must be provided"
       verifyNoInteractions(mockNovaDataSource)
+    }
+
+    "return 400 when the only parameter given is blank" in new SetUp {
+      val result: Future[Result] =
+        controller.getVehicleCalculationData(Some(""), None, None)(fakeRequest)
+
+      status(result) mustBe BAD_REQUEST
+      (contentAsJson(result) \ "error").as[String] mustBe "fromCurrency, invoiceDate or arrivalDate must be provided"
+      verifyNoInteractions(mockNovaDataSource)
+    }
+
+    "treat blank parameters as missing" in new SetUp {
+      when(mockNovaDataSource.getVehicleCalculationData(any[Option[String]], any[Option[LocalDate]], any[Option[LocalDate]]))
+        .thenReturn(Future.successful(testCalcData))
+
+      val result: Future[Result] =
+        controller.getVehicleCalculationData(Some(" "), Some(""), Some("2024-02-01"))(fakeRequest)
+
+      status(result) mustBe OK
+      verify(mockNovaDataSource).getVehicleCalculationData(None, None, Some(LocalDate.parse("2024-02-01")))
     }
 
     "return 400 when invoiceDate is not a valid date" in new SetUp {

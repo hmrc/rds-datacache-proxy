@@ -80,14 +80,15 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
 
     val result = repository.getTraderDetails("123456789", None).futureValue
 
-    result                              shouldBe defined
-    result.get.userTrader.vrn           shouldBe "123456789"
-    result.get.userTrader.traderName    shouldBe Some("Test Trader Ltd")
-    result.get.userTrader.postcode      shouldBe Some("TE1 1ST")
-    result.get.userTrader.redundant     shouldBe Some(false)
-    result.get.userTrader.insolvent     shouldBe Some(false)
-    result.get.userTrader.missingTrader shouldBe Some(false)
-    result.get.clientTrader             shouldBe None
+    result                               shouldBe defined
+    result.get.userTrader.vrn            shouldBe "123456789"
+    result.get.userTrader.traderName     shouldBe Some("Test Trader Ltd")
+    result.get.userTrader.postcode       shouldBe Some("TE1 1ST")
+    result.get.userTrader.redundant      shouldBe Some(false)
+    result.get.userTrader.insolvent      shouldBe Some(false)
+    result.get.userTrader.insolvencyCode shouldBe Some(0)
+    result.get.userTrader.missingTrader  shouldBe Some(false)
+    result.get.clientTrader              shouldBe None
 
     verify(mockCs).setString(1, "123456789")
     verify(mockCs).setNull(2, Types.VARCHAR)
@@ -142,7 +143,7 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     verify(mockCs).setString(2, "987654321")
   }
 
-  "getTraderDetails" should "return None when user info cursor is empty" in {
+  "getTraderDetails" should "return empty user details for the given VRN when user info cursor is empty" in {
     val emptyRs = mock(classOf[ResultSet])
     when(mockCs.getObject(3, classOf[ResultSet])).thenReturn(emptyRs)
     when(mockCs.getObject(4, classOf[ResultSet])).thenReturn(emptyRs)
@@ -153,7 +154,43 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     when(emptyRs.next()).thenReturn(false)
 
     val result = repository.getTraderDetails("000000000", None).futureValue
-    result shouldBe None
+
+    result                           shouldBe defined
+    result.get.userTrader.vrn        shouldBe "000000000"
+    result.get.userTrader.traderName shouldBe None
+    result.get.clientTrader          shouldBe None
+  }
+
+  "getTraderDetails" should "still return the client's details when a non-zero userVrn has no user row" in {
+    val emptyUserInfoRs = mock(classOf[ResultSet])
+    val emptyUserAddrRs = mock(classOf[ResultSet])
+    val emptyUserDetailRs = mock(classOf[ResultSet])
+    val clientInfoRs = mock(classOf[ResultSet])
+    val clientAddrRs = mock(classOf[ResultSet])
+    val clientDetailRs = mock(classOf[ResultSet])
+
+    when(mockCs.getObject(3, classOf[ResultSet])).thenReturn(emptyUserInfoRs)
+    when(mockCs.getObject(4, classOf[ResultSet])).thenReturn(emptyUserAddrRs)
+    when(mockCs.getObject(5, classOf[ResultSet])).thenReturn(clientInfoRs)
+    when(mockCs.getObject(6, classOf[ResultSet])).thenReturn(clientAddrRs)
+    when(mockCs.getObject(7, classOf[ResultSet])).thenReturn(emptyUserDetailRs)
+    when(mockCs.getObject(8, classOf[ResultSet])).thenReturn(clientDetailRs)
+
+    when(emptyUserInfoRs.next()).thenReturn(false)
+    when(clientInfoRs.next()).thenReturn(true)
+    when(clientAddrRs.next()).thenReturn(true)
+    when(clientDetailRs.next()).thenReturn(true)
+
+    stubTraderInfoRs(clientInfoRs, traderName = "Client Ltd")
+    stubAddrContactRs(clientAddrRs)
+    stubTraderDetailsRs(clientDetailRs)
+
+    val result = repository.getTraderDetails("123456789", Some("987654321")).futureValue
+
+    result                                 shouldBe defined
+    result.get.userTrader.vrn              shouldBe "123456789"
+    result.get.userTrader.traderName       shouldBe None
+    result.get.clientTrader.get.traderName shouldBe Some("Client Ltd")
   }
 
   "getTraderDetails" should "return the client's details with empty user details for userTrader when userVrn is '0'" in {
@@ -188,10 +225,45 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     result.get.userTrader.postcode         shouldBe None
     result.get.userTrader.redundant        shouldBe None
     result.get.userTrader.insolvent        shouldBe None
+    result.get.userTrader.insolvencyCode   shouldBe None
     result.get.userTrader.missingTrader    shouldBe None
     result.get.clientTrader                shouldBe defined
     result.get.clientTrader.get.vrn        shouldBe "987654321"
     result.get.clientTrader.get.traderName shouldBe Some("Client Ltd")
+  }
+
+  "getTraderDetails" should "return the insolvency code and treat only codes 1-4, 8 and 9 as insolvent, like legacy" in {
+    val expected = Map(0 -> false, 1 -> true, 2 -> true, 3 -> true, 4 -> true, 5 -> false, 6 -> false, 7 -> false, 8 -> true, 9 -> true)
+
+    expected.foreach { case (code, insolvent) =>
+      val infoRs = mock(classOf[ResultSet])
+      val addrRs = mock(classOf[ResultSet])
+      val detailRs = mock(classOf[ResultSet])
+      val emptyRs = mock(classOf[ResultSet])
+
+      when(mockCs.getObject(3, classOf[ResultSet])).thenReturn(infoRs)
+      when(mockCs.getObject(4, classOf[ResultSet])).thenReturn(addrRs)
+      when(mockCs.getObject(5, classOf[ResultSet])).thenReturn(emptyRs)
+      when(mockCs.getObject(6, classOf[ResultSet])).thenReturn(emptyRs)
+      when(mockCs.getObject(7, classOf[ResultSet])).thenReturn(detailRs)
+      when(mockCs.getObject(8, classOf[ResultSet])).thenReturn(emptyRs)
+
+      when(infoRs.next()).thenReturn(true)
+      when(addrRs.next()).thenReturn(true)
+      when(detailRs.next()).thenReturn(true)
+      when(emptyRs.next()).thenReturn(false)
+
+      stubTraderInfoRs(infoRs)
+      stubAddrContactRs(addrRs, insolvencyStatus = code)
+      stubTraderDetailsRs(detailRs)
+
+      val trader = repository.getTraderDetails("123456789", None).futureValue.get.userTrader
+
+      withClue(s"INSOLVENCY_STATUS $code: ") {
+        trader.insolvencyCode shouldBe Some(code)
+        trader.insolvent      shouldBe Some(insolvent)
+      }
+    }
   }
 
   "getTraderDetails" should "trim whitespace around userVrn '0' before applying the empty-user rule" in {
@@ -455,11 +527,11 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
 
   // ─── getVehicleStatusDetails ─────────────────────────────────────────────────
 
-  "getVehicleStatusDetails" should "return Some(VehicleStatusDetails) with derived secured and imported booleans" in {
+  "getVehicleStatusDetails" should "return the vehicle with derived secured and imported booleans" in {
     val vehicleRs = mock(classOf[ResultSet])
 
     when(mockCs.getObject(2, classOf[ResultSet])).thenReturn(vehicleRs)
-    when(vehicleRs.next()).thenReturn(true)
+    when(vehicleRs.next()).thenReturn(true, false)
     when(vehicleRs.getString("p_vin")).thenReturn("WBA12345678901234")
     when(vehicleRs.getString("p_nova_ref")).thenReturn("NOVA26E100001")
     when(vehicleRs.getString("p_make")).thenReturn("BMW")
@@ -473,13 +545,13 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
 
     val result = repository.getVehicleStatusDetails("WBA12345678901234").futureValue
 
-    result              shouldBe defined
-    result.get.vin      shouldBe "WBA12345678901234"
-    result.get.novaRef  shouldBe Some("NOVA26E100001")
-    result.get.make     shouldBe Some("BMW")
-    result.get.mileage  shouldBe Some(5000)
-    result.get.secured  shouldBe true
-    result.get.imported shouldBe true
+    result.size          shouldBe 1
+    result.head.vin      shouldBe "WBA12345678901234"
+    result.head.novaRef  shouldBe Some("NOVA26E100001")
+    result.head.make     shouldBe Some("BMW")
+    result.head.mileage  shouldBe Some(5000)
+    result.head.secured  shouldBe true
+    result.head.imported shouldBe true
 
     verify(mockCs).setString(1, "WBA12345678901234")
     verify(mockCs).registerOutParameter(2, OracleTypes.CURSOR)
@@ -491,7 +563,7 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     val vehicleRs = mock(classOf[ResultSet])
 
     when(mockCs.getObject(2, classOf[ResultSet])).thenReturn(vehicleRs)
-    when(vehicleRs.next()).thenReturn(true)
+    when(vehicleRs.next()).thenReturn(true, false)
     when(vehicleRs.getString("p_vin")).thenReturn("WBA12345678901234")
     when(vehicleRs.getString("p_nova_ref")).thenReturn(null)
     when(vehicleRs.getString("p_make")).thenReturn(null)
@@ -504,18 +576,30 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
 
     val result = repository.getVehicleStatusDetails("WBA12345678901234").futureValue
 
-    result.get.secured  shouldBe false
-    result.get.imported shouldBe false
+    result.head.secured  shouldBe false
+    result.head.imported shouldBe false
   }
 
-  "getVehicleStatusDetails" should "return None when the cursor is empty" in {
+  "getVehicleStatusDetails" should "return every vehicle when the cursor has more than one row" in {
+    val vehicleRs = mock(classOf[ResultSet])
+
+    when(mockCs.getObject(2, classOf[ResultSet])).thenReturn(vehicleRs)
+    when(vehicleRs.next()).thenReturn(true, true, false)
+    when(vehicleRs.getString("p_vin")).thenReturn("AAA1234567", "BBB1234567")
+
+    val result = repository.getVehicleStatusDetails("1234567").futureValue
+
+    result.map(_.vin) shouldBe List("AAA1234567", "BBB1234567")
+  }
+
+  "getVehicleStatusDetails" should "return no vehicles when the cursor is empty" in {
     val emptyRs = mock(classOf[ResultSet])
     when(mockCs.getObject(2, classOf[ResultSet])).thenReturn(emptyRs)
     when(emptyRs.next()).thenReturn(false)
 
     val result = repository.getVehicleStatusDetails("UNKNOWN_VIN").futureValue
 
-    result shouldBe None
+    result shouldBe Nil
   }
 
   // ─── getVehicleCalculationData ───────────────────────────────────────────────
@@ -696,9 +780,9 @@ class NovaDatacacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeA
     when(rs.getString("RETURN_STAGGER")).thenReturn("MAR")
   }
 
-  private def stubAddrContactRs(rs: ResultSet): Unit = {
+  private def stubAddrContactRs(rs: ResultSet, insolvencyStatus: Int = 0): Unit = {
     when(rs.getString("REDUNDANT_TRADER")).thenReturn("N")
-    when(rs.getInt("INSOLVENCY_STATUS")).thenReturn(0)
+    when(rs.getInt("INSOLVENCY_STATUS")).thenReturn(insolvencyStatus)
     when(rs.getString("DAYTIME_PHONE")).thenReturn("01234567890")
     when(rs.getString("MOBILE_PHONE")).thenReturn(null)
   }
