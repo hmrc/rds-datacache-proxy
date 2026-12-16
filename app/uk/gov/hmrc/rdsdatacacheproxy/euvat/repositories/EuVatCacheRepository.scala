@@ -58,7 +58,7 @@ class EuVatCacheRepository @Inject() (@NamedDatabase("euvat") db: Database)(impl
                   dateOfRegistration     = Option(cursor.getTimestamp("date_of_reg")).map(_.toLocalDateTime),
                   dateOfDeregistration   = Option(cursor.getTimestamp("date_of_dereg")).map(_.toLocalDateTime),
                   missingTraderIndicator = Option(cursor.getString("missing_trader_ind")),
-                  singleMarketIndicator  = Option(cursor.getBigDecimal("single_market_ind")).map(_.intValue)
+                  singleMarketIndicator  = Option(cursor.getBigDecimal("ph_sem_trader_ind")).map(_.intValue)
                 )
               )
             }
