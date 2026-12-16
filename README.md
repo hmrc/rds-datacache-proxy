@@ -56,6 +56,20 @@ To execute the Scala formatter and run all checks:
 
 ## Endpoints
 
+### EU VAT agent client list
+
+`GET /rds-datacache-proxy/euvat/agent/client-list?start=0&count=10` returns
+the authenticated agent's cached authorised clients, sorted by client name.
+`start` is a zero-based offset and `count` is the page size; they default to 0
+and 10. Only users with Agent affinity are allowed.
+
+The response contains `clients` (each with `clientName`, `vatRegistrationNumber`
+and `clientReference`) and `totalCount`. An empty list with `totalCount` zero
+means the agent has no authorised clients; an empty page with a nonzero count
+means the offset is beyond the available clients. The frontend is responsible
+for refreshing the authorised client list before calling this endpoint and for
+routing to the appropriate page.
+
 ### Construction Industry Scheme (CIS)
 
 All CIS routes are prefixed with `/rds-datacache-proxy/cis`.
