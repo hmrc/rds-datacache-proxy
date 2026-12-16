@@ -45,10 +45,5 @@ class MGDBusinessSearchService @Inject() (
       "getMGDBusinessSearch"
     )(
       repository.getMGDBusinessSearch
-    ).map {
-      case Right(result) if result.totalRows == 0 =>
-        Left(StatementError.MGDBusinessNotFound)
-      case result =>
-        result
-    }
+    )
 }

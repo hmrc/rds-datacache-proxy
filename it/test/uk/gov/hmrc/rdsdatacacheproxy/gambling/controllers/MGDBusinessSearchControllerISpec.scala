@@ -146,12 +146,15 @@ class MGDBusinessSearchControllerISpec extends AnyWordSpec with Matchers with Sc
       response.status mustBe NOT_FOUND
     }
 
-    "return 404 when no registered businesses are found" in {
-
+    "return 200 with empty results when no registered businesses are found" in {
       val response = get(s"$endpoint/$MGD/SW1A%202AA").futureValue
-      response.status mustBe NOT_FOUND
-      (response.json \ "code").as[String] mustBe "NOT_FOUND"
-      (response.json \ "message").as[String] mustBe "No registered businesses found for the given postcode"
+      response.status mustBe OK
+      response.contentType mustBe "application/json"
+
+      val result = response.json.as[MGDBusinessSearch]
+      result.items mustBe empty
+      result.totalRows mustBe BigDecimal(0)
+      result mustBe getMGDBusinessSearchData("SW1A 2AA")
     }
 
     "return 500 when stub simulates failure" in {
