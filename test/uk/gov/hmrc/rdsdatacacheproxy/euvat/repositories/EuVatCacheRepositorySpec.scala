@@ -75,7 +75,8 @@ class EuVatCacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeAndA
         Some("7020"),
         Some(LocalDateTime.of(2025, 1, 11, 10, 38)),
         Some(LocalDateTime.of(2026, 1, 11, 10, 38)),
-        Some("N")
+        Some("N"),
+        Some(1)
       )
 
     // Mocking stored procedure behavior for pTotalRecords and pDDSummary
@@ -96,6 +97,7 @@ class EuVatCacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeAndA
     when(mockResultSet.getTimestamp("date_of_reg")).thenReturn(java.sql.Timestamp.valueOf(LocalDateTime.of(2025, 1, 11, 10, 38)))
     when(mockResultSet.getTimestamp("date_of_dereg")).thenReturn(java.sql.Timestamp.valueOf(LocalDateTime.of(2026, 1, 11, 10, 38)))
     when(mockResultSet.getString("missing_trader_ind")).thenReturn("N")
+    when(mockResultSet.getInt("ph_sem_trader_ind")).thenReturn(1)
 
     // Act
     val result = repository.getTraderByVrn(vrn).futureValue
