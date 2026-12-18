@@ -55,3 +55,5 @@ POST       /enqueue-clob                                                    uk.g
 # Overarching Routes
 POST        /enqueue-long              uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.overarching.EnqueueLongController.postEnqueueLong()
 
+# At A Glance Routes
+GET        /company-by-tax-reference/:taxRef                                   uk.gov.hmrc.rdsdatacacheproxy.ct.controllers.atAGlance.GetCompanyByUtrController.getCompanyByUtr(taxRef: Long)
