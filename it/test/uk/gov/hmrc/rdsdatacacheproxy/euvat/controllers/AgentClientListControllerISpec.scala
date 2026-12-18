@@ -57,7 +57,7 @@ class AgentClientListControllerISpec
 
   "GET /euvat/agent/client-list" should {
     "return the first page by default using the authenticated credential" in {
-      AuthStub.authorisedAgent()
+      AuthStub.authorisedAgent(euVatEnrolled = true)
       val client = AgentClient(Some("Example Ltd"), "012345678", Some("reference"))
       when(repository.getAllClients(credentialId, 0, 10))
         .thenReturn(Future.successful(AgentClientList(List(client), 21)))
@@ -79,7 +79,7 @@ class AgentClientListControllerISpec
     }
 
     "pass the requested offset and limit through to the repository" in {
-      AuthStub.authorisedAgent()
+      AuthStub.authorisedAgent(euVatEnrolled = true)
       val clients = AgentClientList(List(AgentClient(Some("Second page"), "987654321", None)), 21)
       when(repository.getAllClients(credentialId, 10, 10)).thenReturn(Future.successful(clients))
 
@@ -91,7 +91,7 @@ class AgentClientListControllerISpec
     }
 
     "distinguish no authorised clients from an offset beyond the last page" in {
-      AuthStub.authorisedAgent()
+      AuthStub.authorisedAgent(euVatEnrolled = true)
       when(repository.getAllClients(credentialId, 0, 10)).thenReturn(Future.successful(AgentClientList(Nil, 0)))
       when(repository.getAllClients(credentialId, 20, 10)).thenReturn(Future.successful(AgentClientList(Nil, 11)))
 
@@ -105,7 +105,7 @@ class AgentClientListControllerISpec
     }
 
     "reject invalid pagination without accessing the repository" in {
-      AuthStub.authorisedAgent()
+      AuthStub.authorisedAgent(euVatEnrolled = true)
 
       get(s"$endpoint?start=-1").futureValue.status mustBe BAD_REQUEST
       get(s"$endpoint?count=0").futureValue.status mustBe BAD_REQUEST
@@ -126,7 +126,7 @@ class AgentClientListControllerISpec
     }
 
     "return an error when the repository fails" in {
-      AuthStub.authorisedAgent()
+      AuthStub.authorisedAgent(euVatEnrolled = true)
       when(repository.getAllClients(credentialId, 0, 10))
         .thenReturn(Future.failed(new RuntimeException("database unavailable")))
 

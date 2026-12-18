@@ -20,7 +20,9 @@ import org.mockito.Mockito.*
 import play.api.libs.json.Json
 import play.api.mvc.*
 import play.api.test.Helpers.*
-import uk.gov.hmrc.rdsdatacacheproxy.euvat.actions.{AgentAuthAction, AgentAuthenticatedRequest}
+import uk.gov.hmrc.http.SessionId
+import uk.gov.hmrc.rdsdatacacheproxy.euvat.actions.EuVatAuthAction
+import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.requests.AuthenticatedRequest
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.base.SpecBase
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.{AgentClient, AgentClientList}
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.services.AgentClientListService
@@ -30,11 +32,11 @@ import scala.concurrent.{ExecutionContext, Future}
 class AgentClientListControllerSpec extends SpecBase {
   private class Setup {
     val service = mock[AgentClientListService]
-    val auth = new AgentAuthAction {
+    val auth = new EuVatAuthAction {
       override def parser: BodyParser[AnyContent] = bodyParsers.defaultBodyParser
       override protected def executionContext: ExecutionContext = ec
-      override def invokeBlock[A](request: Request[A], block: AgentAuthenticatedRequest[A] => Future[Result]): Future[Result] =
-        block(AgentAuthenticatedRequest(request, "agent-credential"))
+      override def invokeBlock[A](request: Request[A], block: AuthenticatedRequest[A] => Future[Result]): Future[Result] =
+        block(AuthenticatedRequest(request, "agent-credential", SessionId("session-id"), "AgentRefNo", "agent-reference"))
     }
     val controller = new AgentClientListController(auth, service, cc)
   }

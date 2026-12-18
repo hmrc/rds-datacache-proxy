@@ -20,7 +20,7 @@ import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
-import uk.gov.hmrc.rdsdatacacheproxy.euvat.actions.AgentAuthAction
+import uk.gov.hmrc.rdsdatacacheproxy.euvat.actions.EuVatAuthAction
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.services.AgentClientListService
 
 import javax.inject.Inject
@@ -28,7 +28,7 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
 class AgentClientListController @Inject() (
-  authorise: AgentAuthAction,
+  authorise: EuVatAuthAction,
   service: AgentClientListService,
   cc: ControllerComponents
 )(implicit ec: ExecutionContext)
@@ -40,7 +40,7 @@ class AgentClientListController @Inject() (
       Future.successful(BadRequest(Json.obj("error" -> "start must be non-negative and count must be positive")))
     } else {
       service
-        .getAllClients(request.credentialId, start, count)
+        .getAllClients(request.credId, start, count)
         .map(clients => Ok(Json.toJson(clients)))
         .recover { case NonFatal(ex) =>
           logger.error("Error retrieving EU VAT agent clients", ex)
