@@ -48,8 +48,11 @@ trait NovaDataSource {
                            ): Future[NovaClientListResponse]
   def hasClient(credentialId: String, vrn: String): Future[Boolean]
   def getTraderInformation(vrn: String, gracePeriod: Option[Int]): Future[Option[TraderInformation]]
-  def getVehicleStatusDetails(vin: String): Future[Option[VehicleStatusDetails]]
-  def getVehicleCalculationData(fromCurrency: String, invoiceDate: LocalDate, arrivalDate: LocalDate): Future[VehicleCalculationData]
+  def getVehicleStatusDetails(vin: String): Future[List[VehicleStatusDetails]]
+  def getVehicleCalculationData(fromCurrency: Option[String],
+                                invoiceDate: Option[LocalDate],
+                                arrivalDate: Option[LocalDate]
+                               ): Future[VehicleCalculationData]
   def getEuMemberStates(): Future[EuMemberStatesResponse]
   def getNvraKnownFacts(nvraRefNumber: String): Future[NvraKnownFacts]
 }
@@ -70,9 +73,9 @@ class NovaDatacacheRepository @Inject() (
   private def isYes(rs: ResultSet, col: String): Boolean =
     str(rs, col).exists(v => v.equalsIgnoreCase("Y") || v == "1")
 
-  private def emptyTraderResponseForZeroVrn: TraderResponse =
+  private def emptyTraderResponse(vrn: String): TraderResponse =
     TraderResponse(
-      vrn                   = "0",
+      vrn                   = vrn,
       status                = None,
       traderName            = None,
       tradingName           = None,
@@ -94,6 +97,7 @@ class NovaDatacacheRepository @Inject() (
       returnStagger         = None,
       redundant             = None,
       insolvent             = None,
+      insolvencyCode        = None,
       missingTrader         = None
     )
 
@@ -122,7 +126,9 @@ class NovaDatacacheRepository @Inject() (
     val returnStagger = str(infoRs, "RETURN_STAGGER")
 
     val redundant = Some(isYes(addrRs, "REDUNDANT_TRADER"))
-    val insolvent = Some(Option(addrRs.getInt("INSOLVENCY_STATUS")).exists(_ != 0))
+    // Same as legacy GetAllTraderClientDetailsSP: only codes 1-4, 8 and 9 mean insolvent
+    val insolvencyCode = Option(addrRs.getInt("INSOLVENCY_STATUS"))
+    val insolvent = insolvencyCode.map(code => (1 to 4).contains(code) || code == 8 || code == 9)
     val phoneNumber = str(addrRs, "DAYTIME_PHONE")
     val mobileNumber = str(addrRs, "MOBILE_PHONE")
 
@@ -151,6 +157,7 @@ class NovaDatacacheRepository @Inject() (
       returnStagger         = returnStagger,
       redundant             = redundant,
       insolvent             = insolvent,
+      insolvencyCode        = insolvencyCode,
       missingTrader         = missingTrader
     )
   }
@@ -185,39 +192,26 @@ class NovaDatacacheRepository @Inject() (
           val clientDetailRs = cs.getObject(8, classOf[ResultSet])
 
           try {
-            if (userInfoRs == null || !userInfoRs.next()) {
-              if (userVrn.trim == "0") {
-                val clientTrader = clientVrn.flatMap { vrn =>
-                  if (clientInfoRs != null && clientInfoRs.next()) {
-                    clientAddrRs.next()
-                    clientDetailRs.next()
-                    Some(toTraderResponse(vrn, clientInfoRs, clientAddrRs, clientDetailRs))
-                  } else {
-                    None
-                  }
-                }
-                Some(TraderDetailsResponse(emptyTraderResponseForZeroVrn, clientTrader))
+            val userTrader =
+              if (userInfoRs == null || !userInfoRs.next()) {
+                emptyTraderResponse(userVrn.trim)
+              } else {
+                userAddrRs.next()
+                userDetailRs.next()
+                toTraderResponse(userVrn, userInfoRs, userAddrRs, userDetailRs)
+              }
+
+            val clientTrader = clientVrn.flatMap { vrn =>
+              if (clientInfoRs != null && clientInfoRs.next()) {
+                clientAddrRs.next()
+                clientDetailRs.next()
+                Some(toTraderResponse(vrn, clientInfoRs, clientAddrRs, clientDetailRs))
               } else {
                 None
               }
-            } else {
-              userAddrRs.next()
-              userDetailRs.next()
-
-              val userTrader = toTraderResponse(userVrn, userInfoRs, userAddrRs, userDetailRs)
-
-              val clientTrader = clientVrn.flatMap { vrn =>
-                if (clientInfoRs != null && clientInfoRs.next()) {
-                  clientAddrRs.next()
-                  clientDetailRs.next()
-                  Some(toTraderResponse(vrn, clientInfoRs, clientAddrRs, clientDetailRs))
-                } else {
-                  None
-                }
-              }
-
-              Some(TraderDetailsResponse(userTrader, clientTrader))
             }
+
+            Some(TraderDetailsResponse(userTrader, clientTrader))
           } finally {
             if (userInfoRs != null) userInfoRs.close()
             if (userAddrRs != null) userAddrRs.close()
@@ -503,7 +497,7 @@ class NovaDatacacheRepository @Inject() (
     }
   }
 
-  override def getVehicleStatusDetails(vin: String): Future[Option[VehicleStatusDetails]] = {
+  override def getVehicleStatusDetails(vin: String): Future[List[VehicleStatusDetails]] = {
     logger.info(s"[NOVA] getVehicleStatusDetails(vin=$vin)")
 
     Future {
@@ -519,11 +513,10 @@ class NovaDatacacheRepository @Inject() (
           val vehicleRs = cs.getObject(2, classOf[ResultSet])
 
           try {
-            if (vehicleRs == null || !vehicleRs.next()) {
-              None
-            } else {
-              Some(
-                VehicleStatusDetails(
+            val buffer = ListBuffer[VehicleStatusDetails]()
+            if (vehicleRs != null) {
+              while (vehicleRs.next()) {
+                buffer += VehicleStatusDetails(
                   vin             = Option(vehicleRs.getString("p_vin")).map(_.trim).getOrElse(vin),
                   novaRef         = str(vehicleRs, "p_nova_ref"),
                   make            = str(vehicleRs, "p_make"),
@@ -534,8 +527,9 @@ class NovaDatacacheRepository @Inject() (
                   restrictionDate = dateStr(vehicleRs, "p_restriction_date"),
                   imported        = str(vehicleRs, "p_origin").exists(_.equalsIgnoreCase("IMPORT"))
                 )
-              )
+              }
             }
+            buffer.toList
           } finally {
             if (vehicleRs != null) vehicleRs.close()
           }
@@ -545,9 +539,9 @@ class NovaDatacacheRepository @Inject() (
   }
 
   override def getVehicleCalculationData(
-    fromCurrency: String,
-    invoiceDate: LocalDate,
-    arrivalDate: LocalDate
+    fromCurrency: Option[String],
+    invoiceDate: Option[LocalDate],
+    arrivalDate: Option[LocalDate]
   ): Future[VehicleCalculationData] = {
     logger.info(
       s"[NOVA] getVehicleCalculationData(fromCurrency=$fromCurrency, invoiceDate=$invoiceDate, arrivalDate=$arrivalDate)"
@@ -559,10 +553,19 @@ class NovaDatacacheRepository @Inject() (
           conn.prepareCall("{ call NOVA_FILING_APP.getVehicleCalculationData2(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) }")
 
         try {
-          cs.setString(1, fromCurrency)
+          fromCurrency match {
+            case Some(currency) => cs.setString(1, currency)
+            case None           => cs.setNull(1, Types.VARCHAR)
+          }
           cs.setString(2, "GBP")
-          cs.setDate(3, Date.valueOf(invoiceDate))
-          cs.setDate(4, Date.valueOf(arrivalDate))
+          invoiceDate match {
+            case Some(date) => cs.setDate(3, Date.valueOf(date))
+            case None       => cs.setNull(3, Types.DATE)
+          }
+          arrivalDate match {
+            case Some(date) => cs.setDate(4, Date.valueOf(date))
+            case None       => cs.setNull(4, Types.DATE)
+          }
           cs.registerOutParameter(5, Types.NUMERIC) // p_exchange_rate
           cs.registerOutParameter(6, Types.DATE) // p_effective_date
           cs.registerOutParameter(7, Types.NUMERIC) // p_vat_rate

@@ -31,4 +31,17 @@ class EuVatService @Inject() (euVatCacheRepository: EuVatCacheRepository) extend
     euVatCacheRepository.getTraderByVrn(vrn)
   }
 
+  def getClientListDownloadStatus(
+    credentialId: String,
+    service: String,
+    gracePeriod: Int
+  ): Future[Int] = {
+    logger.info(s"Calling repository to retrieve client list download status for service: $service")
+
+    euVatCacheRepository.getClientListDownloadStatus(
+      credentialId,
+      service,
+      gracePeriod
+    )
+  }
 }

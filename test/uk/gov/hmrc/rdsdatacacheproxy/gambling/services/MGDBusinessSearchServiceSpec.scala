@@ -21,7 +21,7 @@ import org.mockito.Mockito.{reset, verify, verifyNoMoreInteractions, when}
 import org.scalatest.matchers.must.Matchers.mustBe
 import uk.gov.hmrc.rdsdatacacheproxy.base.SpecBase
 import uk.gov.hmrc.rdsdatacacheproxy.gambling.models.Regime
-import uk.gov.hmrc.rdsdatacacheproxy.gambling.models.errors.StatementError.{InvalidPostCode, InvalidRegimeCode, MGDBusinessNotFound, UnexpectedError}
+import uk.gov.hmrc.rdsdatacacheproxy.gambling.models.errors.StatementError.{InvalidPostCode, InvalidRegimeCode, UnexpectedError}
 import uk.gov.hmrc.rdsdatacacheproxy.gambling.repositories.MGDBusinessSearchDataSource
 import uk.gov.hmrc.rdsdatacacheproxy.shared.utils.GamblingTestUtil.validResponseMGDBusinessSearch
 
@@ -76,16 +76,6 @@ final class MGDBusinessSearchServiceSpec extends SpecBase {
       verifyNoMoreInteractions(repository)
     }
 
-    "return MGDBusinessNotFound when repository returns no registered businesses" in {
-      val emptyResponse = validResponseMGDBusinessSearch.copy(items = Seq.empty, totalRows = BigDecimal(0))
-      when(repository.getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10)))
-        .thenReturn(Future.successful(emptyResponse))
-      val result = service.getMGDBusinessSearch(validRegime.toString, lowercasePostCode, 1, 10).futureValue
-      result mustBe Left(MGDBusinessNotFound)
-      verify(repository).getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10))
-      verifyNoMoreInteractions(repository)
-    }
-
     "return UnexpectedError when repository returns a failed Future" in {
       when(
         repository.getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10))
@@ -104,6 +94,17 @@ final class MGDBusinessSearchServiceSpec extends SpecBase {
         result mustBe Left(InvalidRegimeCode)
         verifyNoMoreInteractions(repository)
       }
+    }
+
+    "return empty results when no registered businesses are found" in {
+      val emptyResponse = validResponseMGDBusinessSearch.copy(items = Seq.empty, totalRows = BigDecimal(0))
+      when(repository.getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10)))
+        .thenReturn(Future.successful(emptyResponse))
+
+      val result = service.getMGDBusinessSearch(validRegime.toString, lowercasePostCode, 1, 10).futureValue
+      result mustBe Right(emptyResponse)
+      verify(repository).getMGDBusinessSearch(eqTo(validRegime), eqTo(normalisedPostCode), eqTo(1), eqTo(10))
+      verifyNoMoreInteractions(repository)
     }
   }
 }

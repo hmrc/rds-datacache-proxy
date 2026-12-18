@@ -61,9 +61,9 @@ class NovaFilingAppController @Inject() (
       novaDataSource
         .getVehicleStatusDetails(vin)
         .map {
-          case Some(details) => Ok(Json.toJson(details))
-          case None =>
+          case Nil =>
             NotFound(Json.obj("code" -> "VEHICLE_NOT_FOUND", "message" -> s"No vehicle found for VIN $vin"))
+          case vehicles => Ok(Json.toJson(vehicles))
         }
         .recover { case ex: Exception =>
           logger.error(s"[NOVA] Error retrieving vehicle status for vin=$vin", ex)
@@ -73,13 +73,18 @@ class NovaFilingAppController @Inject() (
   }
 
   def getVehicleCalculationData(
-    fromCurrency: String,
-    invoiceDate: String,
-    arrivalDate: String
+    fromCurrency: Option[String],
+    invoiceDate: Option[String],
+    arrivalDate: Option[String]
   ): Action[AnyContent] = authorise.async { implicit request =>
+    val currency = nonBlank(fromCurrency)
     val parsedDates = for {
-      invoice <- parseDate(invoiceDate, "invoiceDate")
-      arrival <- parseDate(arrivalDate, "arrivalDate")
+      _ <- Either.cond(currency.isDefined || nonBlank(invoiceDate).isDefined || nonBlank(arrivalDate).isDefined,
+                       (),
+                       "fromCurrency, invoiceDate or arrivalDate must be provided"
+                      )
+      invoice <- parseDate(nonBlank(invoiceDate), "invoiceDate")
+      arrival <- parseDate(nonBlank(arrivalDate), "arrivalDate")
     } yield (invoice, arrival)
 
     parsedDates match {
@@ -87,7 +92,7 @@ class NovaFilingAppController @Inject() (
         Future.successful(BadRequest(Json.obj("error" -> errorMsg)))
       case Right((invoice, arrival)) =>
         novaDataSource
-          .getVehicleCalculationData(fromCurrency, invoice, arrival)
+          .getVehicleCalculationData(currency, invoice, arrival)
           .map(data => Ok(Json.toJson(data)))
           .recover { case ex: Exception =>
             logger.error(
@@ -123,7 +128,10 @@ class NovaFilingAppController @Inject() (
     }
   }
 
-  private def parseDate(value: String, paramName: String): Either[String, LocalDate] =
-    try Right(LocalDate.parse(value))
+  private def nonBlank(value: Option[String]): Option[String] =
+    value.map(_.trim).filter(_.nonEmpty)
+
+  private def parseDate(value: Option[String], paramName: String): Either[String, Option[LocalDate]] =
+    try Right(value.map(LocalDate.parse))
     catch { case _: DateTimeParseException => Left(s"$paramName must be a valid ISO-8601 date (yyyy-MM-dd)") }
 }
