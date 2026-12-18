@@ -52,7 +52,7 @@ class EuVatController @Inject() (authorise: EuVatAuthAction, euVatService: EuVat
   def getClientListDownloadStatus(
     credentialId: String,
     serviceName: String,
-    gracePeriod: Int = 14400
+    gracePeriod: Int
   ): Action[AnyContent] = authorise.async { implicit request =>
 
     if (credentialId.trim.isEmpty || serviceName.trim.isEmpty) {
