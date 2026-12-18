@@ -17,7 +17,7 @@
 package uk.gov.hmrc.rdsdatacacheproxy.euvat.services
 
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.when
+import org.mockito.Mockito.{verify, when}
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -76,3 +76,123 @@ class EuVatServiceSpec extends AnyWordSpec with Matchers with ScalaFutures with 
 
         val result = intercept[Exception](service.retrieveTraderByVrn("123").futureValue)
         result.getMessage should include("bang")
+
+  "getClientListDownloadStatus" should:
+
+    "succeed" when:
+
+      "returning -1 when an update is required" in:
+        val credentialId = "123456"
+        val serviceName = "EUVAT"
+        val gracePeriod = 14400
+
+        when(
+          mockConnector.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )
+        ).thenReturn(Future.successful(-1))
+
+        val result = service
+          .getClientListDownloadStatus(credentialId, serviceName, gracePeriod)
+          .futureValue
+
+        result shouldBe -1
+
+      "returning 0 when an update is in progress" in:
+        when(
+          mockConnector.getClientListDownloadStatus(
+            "123456",
+            "EUVAT",
+            14400
+          )
+        ).thenReturn(Future.successful(0))
+
+        val result = service
+          .getClientListDownloadStatus("123456", "EUVAT", 14400)
+          .futureValue
+
+        result shouldBe 0
+
+      "returning 1 when the last update succeeded" in:
+        when(
+          mockConnector.getClientListDownloadStatus(
+            "123456",
+            "EUVAT",
+            14400
+          )
+        ).thenReturn(Future.successful(1))
+
+        val result = service
+          .getClientListDownloadStatus("123456", "EUVAT", 14400)
+          .futureValue
+
+        result shouldBe 1
+
+      "returning 2 when the last update failed" in:
+        when(
+          mockConnector.getClientListDownloadStatus(
+            "123456",
+            "EUVAT",
+            14400
+          )
+        ).thenReturn(Future.successful(2))
+
+        val result = service
+          .getClientListDownloadStatus("123456", "EUVAT", 14400)
+          .futureValue
+
+        result shouldBe 2
+
+      "passing the correct parameters to the repository" in:
+        val credentialId = "123456"
+        val serviceName = "EUVAT"
+        val gracePeriod = 3600
+
+        when(
+          mockConnector.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )
+        ).thenReturn(Future.successful(1))
+
+        val result = service
+          .getClientListDownloadStatus(credentialId, serviceName, gracePeriod)
+          .futureValue
+
+        result shouldBe 1
+
+        verify(mockConnector).getClientListDownloadStatus(
+          credentialId,
+          serviceName,
+          gracePeriod
+        )
+
+    "fail" when:
+
+      "the repository throws an exception" in:
+        val credentialId = "123456"
+        val serviceName = "EUVAT"
+        val gracePeriod = 14400
+
+        val exception = new RuntimeException("Database error")
+
+        when(
+          mockConnector.getClientListDownloadStatus(
+            credentialId,
+            serviceName,
+            gracePeriod
+          )
+        ).thenReturn(Future.failed(exception))
+
+        val result = service.getClientListDownloadStatus(
+          credentialId,
+          serviceName,
+          gracePeriod
+        )
+
+        val thrown = result.failed.futureValue
+
+        thrown shouldBe exception
