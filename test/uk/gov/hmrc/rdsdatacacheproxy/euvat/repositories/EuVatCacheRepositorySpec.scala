@@ -212,4 +212,38 @@ class EuVatCacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeAndA
     result.failed.futureValue shouldBe exception
   }
 
+  "hasClient" should "return true when p_exists is 1" in {
+    val credentialId = "cred-123"
+    val vrn = "123456789"
+
+    when(mockCallableStatement.getInt("p_exists")).thenReturn(1)
+
+    val result = repository.hasClient(credentialId, vrn).futureValue
+
+    result shouldBe true
+
+    verify(mockConnection).prepareCall("{call EUVAT_CLIENT_SEARCH.hasClient(?, ?, ?)}")
+    verify(mockCallableStatement).setString("p_credential_id", credentialId)
+    verify(mockCallableStatement).setLong("p_vrn", 123456789L)
+    verify(mockCallableStatement).registerOutParameter("p_exists", OracleTypes.NUMBER)
+    verify(mockCallableStatement).execute()
+    verify(mockCallableStatement).close()
+  }
+
+  "hasClient" should "return false when p_exists is 0" in {
+    when(mockCallableStatement.getInt("p_exists")).thenReturn(0)
+
+    repository.hasClient("cred-123", "123456789").futureValue shouldBe false
+  }
+
+  "hasClient" should "propagate database exceptions" in {
+    val exception = new java.sql.SQLException("Database error")
+
+    when(mockCallableStatement.execute()).thenThrow(exception)
+
+    repository.hasClient("cred-123", "123456789").failed.futureValue shouldBe exception
+
+    verify(mockCallableStatement).close()
+  }
+
 }

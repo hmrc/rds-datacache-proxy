@@ -88,4 +88,23 @@ class EuVatController @Inject() (authorise: EuVatAuthAction, euVatService: EuVat
     }
   }
 
+  def hasClient(credentialId: String, vrn: String): Action[AnyContent] = authorise.async { implicit request =>
+    if (credentialId.trim.isEmpty || vrn.trim.isEmpty) {
+      Future.successful(BadRequest(Json.obj("error" -> "credentialId and vrn must be provided")))
+    } else if (!vrn.trim.forall(_.isDigit)) {
+      Future.successful(BadRequest(Json.obj("error" -> "vrn must be numeric")))
+    } else {
+      euVatService
+        .hasClient(credentialId, vrn.trim)
+        .map { exists =>
+          logger.info(s"hasClient check completed for VRN: $vrn, exists: $exists")
+          Ok(Json.obj("exists" -> exists))
+        }
+        .recover { case ex: Exception =>
+          logger.error(s"Error while checking hasClient for VRN: $vrn in oracle database", ex)
+          InternalServerError(Json.obj("error" -> "Failed to check client authorisation"))
+        }
+    }
+  }
+
 }

@@ -44,4 +44,36 @@ class EuVatService @Inject() (euVatCacheRepository: EuVatCacheRepository) extend
       gracePeriod
     )
   }
+
+  def hasClient(credentialId: String, vrn: String): Future[Boolean] = {
+
+    logger.info(s"Calling stored procedure EUVAT_CLIENT_SEARCH.hasClient for VRN: $vrn")
+
+    Future {
+      db.withConnection { connection =>
+        Using.resource(
+          connection.prepareCall(
+            "{call EUVAT_CLIENT_SEARCH.hasClient(?, ?, ?)}"
+          )
+        ) { stmt =>
+
+          stmt.setString("p_credential_id", credentialId)
+          stmt.setLong("p_vrn", vrn.toLong)
+
+          stmt.registerOutParameter(
+            "p_exists",
+            OracleTypes.NUMBER
+          )
+
+          stmt.execute()
+
+          val exists = stmt.getInt("p_exists")
+
+          logger.info(s"EUVAT_CLIENT_SEARCH.hasClient returned p_exists: $exists")
+
+          exists == 1
+        }
+      }
+    }
+  }
 }
