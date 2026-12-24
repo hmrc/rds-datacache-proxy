@@ -41,4 +41,19 @@ class AgentClientListServiceSpec extends AnyFreeSpec with Matchers with ScalaFut
     when(repository.getAllClients("agent", 0, 10)).thenReturn(Future.failed(error))
     new AgentClientListService(repository).getAllClients("agent", 0, 10).failed.futureValue mustBe error
   }
+
+  "search methods pass the agent and criterion to the repository" in {
+    val repository = mock[AgentClientListRepository]
+    val result = AgentClientList(Nil, 0)
+    when(repository.getClientsByName("agent", "name")).thenReturn(Future.successful(result))
+    when(repository.getClientByVrn("agent", "123")).thenReturn(Future.successful(result))
+    when(repository.getClientsByReference("agent", "reference")).thenReturn(Future.successful(result))
+    val service = new AgentClientListService(repository)
+    service.getClientsByName("agent", "name").futureValue mustBe result
+    service.getClientByVrn("agent", "123").futureValue mustBe result
+    service.getClientsByReference("agent", "reference").futureValue mustBe result
+    verify(repository).getClientsByName("agent", "name")
+    verify(repository).getClientByVrn("agent", "123")
+    verify(repository).getClientsByReference("agent", "reference")
+  }
 }

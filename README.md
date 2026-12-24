@@ -70,6 +70,14 @@ means the offset is beyond the available clients. The frontend is responsible
 for refreshing the authorised client list before calling this endpoint and for
 routing to the appropriate page.
 
+`GET /rds-datacache-proxy/euvat/agent/client-list/search` searches the
+authenticated agent's clients using exactly one query parameter: `name`, `vrn`
+(numeric), or `reference` (the agent's own reference). Name and reference
+searches return up to 30 clients starting at offset 0, sorted by client name
+ascending. The response has the same `clients` and `totalCount` fields as the
+client list; for a VRN search, `totalCount` is the number of returned clients.
+The frontend displays these results on the client-list landing page.
+
 ### Construction Industry Scheme (CIS)
 
 All CIS routes are prefixed with `/rds-datacache-proxy/cis`.

@@ -70,4 +70,44 @@ class AgentClientListControllerSpec extends SpecBase {
       status(controller.getAllClients(0, 10)(fakeRequest)) mustBe INTERNAL_SERVER_ERROR
     }
   }
+
+  "searchClients" - {
+    "dispatches each criterion using the authenticated credential" in new Setup {
+      val clients = AgentClientList(List(AgentClient(Some("Example"), "012345678", Some("reference"))), 1)
+      when(service.getClientsByName("agent-credential", "Example")).thenReturn(Future.successful(clients))
+      when(service.getClientByVrn("agent-credential", "012345678")).thenReturn(Future.successful(clients))
+      when(service.getClientsByReference("agent-credential", "reference")).thenReturn(Future.successful(clients))
+
+      val nameResult = controller.searchClients(Some(" Example "), None, None)(fakeRequest)
+      val vrnResult = controller.searchClients(None, Some("012345678"), None)(fakeRequest)
+      val refResult = controller.searchClients(None, None, Some(" reference "))(fakeRequest)
+      Seq(nameResult, vrnResult, refResult).foreach { result =>
+        status(result) mustBe OK
+        contentAsJson(result) mustBe Json.toJson(clients)
+      }
+      verify(service).getClientsByName("agent-credential", "Example")
+      verify(service).getClientByVrn("agent-credential", "012345678")
+      verify(service).getClientsByReference("agent-credential", "reference")
+    }
+
+    "rejects missing, conflicting, blank and invalid criteria" in new Setup {
+      val invalid = Seq(
+        (None, None, None),
+        (Some("name"), Some("123"), None),
+        (Some(" "), None, None),
+        (None, None, Some(" ")),
+        (None, Some("12x"), None),
+        (None, Some("1" * 39), None)
+      )
+      invalid.foreach { (name, vrn, ref) =>
+        status(controller.searchClients(name, vrn, ref)(fakeRequest)) mustBe BAD_REQUEST
+      }
+      verifyNoInteractions(service)
+    }
+
+    "returns an error when the search fails" in new Setup {
+      when(service.getClientsByName("agent-credential", "name")).thenReturn(Future.failed(new RuntimeException("database failure")))
+      status(controller.searchClients(Some("name"), None, None)(fakeRequest)) mustBe INTERNAL_SERVER_ERROR
+    }
+  }
 }

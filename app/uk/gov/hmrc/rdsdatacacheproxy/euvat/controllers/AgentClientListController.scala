@@ -48,4 +48,26 @@ class AgentClientListController @Inject() (
         }
     }
   }
+
+  def searchClients(name: Option[String], vrn: Option[String], reference: Option[String]): Action[AnyContent] =
+    authorise.async { implicit request =>
+      val search = (name, vrn, reference) match {
+        case (Some(value), None, None) if value.trim.nonEmpty =>
+          Some(service.getClientsByName(request.credId, value.trim))
+        case (None, Some(value), None) if value.matches("[0-9]{1,38}") =>
+          Some(service.getClientByVrn(request.credId, value))
+        case (None, None, Some(value)) if value.trim.nonEmpty =>
+          Some(service.getClientsByReference(request.credId, value.trim))
+        case _ => None
+      }
+      search match {
+        case None =>
+          Future.successful(BadRequest(Json.obj("error" -> "Provide exactly one non-empty name, numeric vrn, or reference")))
+        case Some(result) =>
+          result.map(clients => Ok(Json.toJson(clients))).recover { case NonFatal(ex) =>
+            logger.error("Error searching EU VAT agent clients", ex)
+            InternalServerError(Json.obj("error" -> "Failed to search agent clients"))
+          }
+      }
+    }
 }

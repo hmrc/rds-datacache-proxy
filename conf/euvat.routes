@@ -2,5 +2,5 @@
 
 GET        /traders/get-known-facts     uk.gov.hmrc.rdsdatacacheproxy.euvat.controllers.EuVatController.retrieveTraderByVrn
 GET        /agent/client-list           uk.gov.hmrc.rdsdatacacheproxy.euvat.controllers.AgentClientListController.getAllClients(start: Int ?= 0, count: Int ?= 10)
+GET        /agent/client-list/search    uk.gov.hmrc.rdsdatacacheproxy.euvat.controllers.AgentClientListController.searchClients(name: Option[String], vrn: Option[String], reference: Option[String])
 GET        /client-list-status          uk.gov.hmrc.rdsdatacacheproxy.euvat.controllers.EuVatController.getClientListDownloadStatus(credentialId: String, serviceName: String, gracePeriod: Int = 14400)
-

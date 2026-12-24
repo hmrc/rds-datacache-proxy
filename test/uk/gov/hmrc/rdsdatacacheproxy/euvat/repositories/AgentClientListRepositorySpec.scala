@@ -90,4 +90,79 @@ class AgentClientListRepositorySpec extends AnyFreeSpec with Matchers with Scala
       verify(statement).close()
     }
   }
+
+  "searching by name or reference" - {
+    Seq(
+      ("name", "{call EUVAT_CLIENT_SEARCH.get_clients_by_name(?, ?, ?, ?, ?, ?, ?, ?, ?)}"),
+      ("reference", "{call EUVAT_CLIENT_SEARCH.get_clients_by_agent_own_ref(?, ?, ?, ?, ?, ?, ?, ?, ?)}")
+    ).foreach { (criterion, call) =>
+      s"binds $criterion and maps the correct cursors" in new Setup {
+        when(statement.getObject(8, classOf[ResultSet])).thenReturn(letters)
+        when(statement.getObject(9, classOf[ResultSet])).thenReturn(clients)
+        when(statement.getInt(7)).thenReturn(42)
+        when(clients.next()).thenReturn(true, false)
+        when(clients.getString("TRADER_NAME")).thenReturn("Alpha Ltd")
+        when(clients.getString("VRN")).thenReturn("012345678")
+        when(clients.getString("AGENT_OWN_REF")).thenReturn("ref-1")
+
+        val result =
+          if (criterion == "name") repository.getClientsByName("credential", "search")
+          else repository.getClientsByReference("credential", "search")
+
+        result.futureValue mustBe AgentClientList(List(AgentClient(Some("Alpha Ltd"), "012345678", Some("ref-1"))), 42)
+        verify(connection).prepareCall(call)
+        verify(statement).setString(1, "credential")
+        verify(statement).setString(2, "search")
+        verify(statement).setInt(3, 0)
+        verify(statement).setInt(4, 30)
+        verify(statement).setInt(5, 0)
+        verify(statement).setString(6, "ASC")
+        verify(statement).registerOutParameter(7, OracleTypes.NUMBER)
+        verify(statement).registerOutParameter(8, OracleTypes.CURSOR)
+        verify(statement).registerOutParameter(9, OracleTypes.CURSOR)
+        verify(clients).close()
+        verify(letters).close()
+        verify(statement).close()
+      }
+    }
+
+    "closes both search cursors when reading clients fails" in new Setup {
+      when(statement.getObject(8, classOf[ResultSet])).thenReturn(letters)
+      when(statement.getObject(9, classOf[ResultSet])).thenReturn(clients)
+      when(clients.next()).thenThrow(new SQLException("cursor failure"))
+      repository.getClientsByName("credential", "name").failed.futureValue mustBe a[SQLException]
+      verify(clients).close()
+      verify(letters).close()
+      verify(statement).close()
+    }
+  }
+
+  "searching by VRN" - {
+    "binds the numeric VRN and maps clients and count" in new Setup {
+      when(statement.getObject(3, classOf[ResultSet])).thenReturn(letters)
+      when(statement.getObject(4, classOf[ResultSet])).thenReturn(clients)
+      when(clients.next()).thenReturn(true, false)
+      when(clients.getString("TRADER_NAME")).thenReturn("Alpha Ltd")
+      when(clients.getString("VRN")).thenReturn("012345678")
+      when(clients.getString("AGENT_OWN_REF")).thenReturn(null)
+
+      repository.getClientByVrn("credential", "012345678").futureValue mustBe
+        AgentClientList(List(AgentClient(Some("Alpha Ltd"), "012345678", None)), 1)
+      verify(connection).prepareCall("{call EUVAT_CLIENT_SEARCH.get_client_by_vrn(?, ?, ?, ?)}")
+      verify(statement).setString(1, "credential")
+      verify(statement).setBigDecimal(2, new java.math.BigDecimal("012345678"))
+      verify(statement).registerOutParameter(3, OracleTypes.CURSOR)
+      verify(statement).registerOutParameter(4, OracleTypes.CURSOR)
+      verify(clients).close()
+      verify(letters).close()
+      verify(statement).close()
+    }
+
+    "returns an empty list when no clients match" in new Setup {
+      when(statement.getObject(3, classOf[ResultSet])).thenReturn(letters)
+      when(statement.getObject(4, classOf[ResultSet])).thenReturn(clients)
+      when(clients.next()).thenReturn(false)
+      repository.getClientByVrn("credential", "123").futureValue mustBe AgentClientList(Nil, 0)
+    }
+  }
 }

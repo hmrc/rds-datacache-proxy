@@ -135,4 +135,34 @@ class AgentClientListControllerISpec
       (response.json \ "error").as[String] mustBe "Failed to retrieve agent clients"
     }
   }
+
+  "GET /euvat/agent/client-list/search" should {
+      "route each search through the authenticated agent's credential" in {
+        AuthStub.authorisedAgent(euVatEnrolled = true)
+        val clients = AgentClientList(List(AgentClient(Some("Example Ltd"), "012345678", Some("reference"))), 1)
+        when(repository.getClientsByName(credentialId, "Example")).thenReturn(Future.successful(clients))
+        when(repository.getClientByVrn(credentialId, "012345678")).thenReturn(Future.successful(clients))
+        when(repository.getClientsByReference(credentialId, "reference")).thenReturn(Future.successful(clients))
+
+        Seq("name=Example", "vrn=012345678", "reference=reference").foreach { query =>
+          val response = get(s"$endpoint/search?$query&credentialId=another-agent").futureValue
+          response.status mustBe OK
+          response.json.as[AgentClientList] mustBe clients
+        }
+        verify(repository).getClientsByName(credentialId, "Example")
+        verify(repository).getClientByVrn(credentialId, "012345678")
+        verify(repository).getClientsByReference(credentialId, "reference")
+        verifyNoMoreInteractions(repository)
+      }
+
+      "reject invalid searches and unauthorised users" in {
+        AuthStub.authorisedAgent(euVatEnrolled = true)
+        get(s"$endpoint/search").futureValue.status mustBe BAD_REQUEST
+        get(s"$endpoint/search?name=Example&vrn=123").futureValue.status mustBe BAD_REQUEST
+        get(s"$endpoint/search?vrn=abc").futureValue.status mustBe BAD_REQUEST
+        AuthStub.unauthorised()
+        get(s"$endpoint/search?name=Example").futureValue.status mustBe UNAUTHORIZED
+        verifyNoInteractions(repository)
+    }
+  }
 }

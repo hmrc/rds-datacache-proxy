@@ -25,4 +25,13 @@ import scala.concurrent.Future
 class AgentClientListService @Inject() (repository: AgentClientListRepository) {
   def getAllClients(credentialId: String, start: Int, count: Int): Future[AgentClientList] =
     repository.getAllClients(credentialId, start, count)
+
+  def getClientsByName(credentialId: String, name: String): Future[AgentClientList] =
+    repository.getClientsByName(credentialId, name)
+
+  def getClientByVrn(credentialId: String, vrn: String): Future[AgentClientList] =
+    repository.getClientByVrn(credentialId, vrn)
+
+  def getClientsByReference(credentialId: String, reference: String): Future[AgentClientList] =
+    repository.getClientsByReference(credentialId, reference)
 }
