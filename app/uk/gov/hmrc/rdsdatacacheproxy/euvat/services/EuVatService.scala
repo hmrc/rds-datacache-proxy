@@ -46,34 +46,9 @@ class EuVatService @Inject() (euVatCacheRepository: EuVatCacheRepository) extend
   }
 
   def hasClient(credentialId: String, vrn: String): Future[Boolean] = {
+    logger.info(s"Calling repository to check hasClient for VRN: $vrn")
 
-    logger.info(s"Calling stored procedure EUVAT_CLIENT_SEARCH.hasClient for VRN: $vrn")
-
-    Future {
-      db.withConnection { connection =>
-        Using.resource(
-          connection.prepareCall(
-            "{call EUVAT_CLIENT_SEARCH.hasClient(?, ?, ?)}"
-          )
-        ) { stmt =>
-
-          stmt.setString("p_credential_id", credentialId)
-          stmt.setLong("p_vrn", vrn.toLong)
-
-          stmt.registerOutParameter(
-            "p_exists",
-            OracleTypes.NUMBER
-          )
-
-          stmt.execute()
-
-          val exists = stmt.getInt("p_exists")
-
-          logger.info(s"EUVAT_CLIENT_SEARCH.hasClient returned p_exists: $exists")
-
-          exists == 1
-        }
-      }
-    }
+    euVatCacheRepository.hasClient(credentialId, vrn)
   }
+
 }
