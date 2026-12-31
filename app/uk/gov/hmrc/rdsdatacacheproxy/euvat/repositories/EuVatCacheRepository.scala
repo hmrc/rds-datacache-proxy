@@ -19,7 +19,7 @@ package uk.gov.hmrc.rdsdatacacheproxy.euvat.repositories
 import oracle.jdbc.OracleTypes
 import play.api.Logging
 import play.api.db.{Database, NamedDatabase}
-import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.TradersKnownFacts
+import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.{ClientSearchResponse, ClientSearchResult, TradersKnownFacts}
 
 import java.sql.ResultSet
 import javax.inject.Inject
@@ -27,6 +27,83 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Using
 
 class EuVatCacheRepository @Inject() (@NamedDatabase("euvat") db: Database)(implicit ec: ExecutionContext) extends Logging {
+
+  def searchClients(
+    credentialId: String,
+    name: Option[String],
+    vrn: Option[String],
+    agentRef: Option[String],
+    start: Int,
+    count: Int,
+    order: String
+  ): Future[ClientSearchResponse] =
+    Future {
+      db.withConnection { connection =>
+        val (sql, bindInputs, bindCursorAt) = (name, vrn, agentRef) match {
+          case (Some(value), None, None) =>
+            (
+              "{call GetClientsByNameSp(?, ?, ?, ?, ?, ?, ?)}",
+              (stmt: java.sql.CallableStatement) => {
+                stmt.setString(1, credentialId)
+                stmt.setString(2, value)
+                stmt.setInt(3, start)
+                stmt.setInt(4, count)
+                stmt.setInt(5, 0)
+                stmt.setString(6, order)
+              },
+              7
+            )
+          case (None, Some(value), None) =>
+            (
+              "{call GetClientByVRNSp(?, ?, ?)}",
+              (stmt: java.sql.CallableStatement) => {
+                stmt.setString(1, credentialId)
+                stmt.setString(2, value)
+              },
+              3
+            )
+          case (None, None, Some(value)) =>
+            (
+              "{call GetClientsByAgentsOwnRefSp(?, ?, ?, ?, ?, ?, ?)}",
+              (stmt: java.sql.CallableStatement) => {
+                stmt.setString(1, credentialId)
+                stmt.setString(2, value)
+                stmt.setInt(3, start)
+                stmt.setInt(4, count)
+                stmt.setInt(5, 0)
+                stmt.setString(6, order)
+              },
+              7
+            )
+          case _ =>
+            throw new IllegalArgumentException("Provide exactly one client search criterion")
+        }
+
+        Using.resource(connection.prepareCall(sql)) { stmt =>
+          bindInputs(stmt)
+          stmt.registerOutParameter(bindCursorAt, OracleTypes.CURSOR)
+          stmt.execute()
+
+          val rs = stmt.getObject(bindCursorAt, classOf[ResultSet])
+          val clients =
+            if (rs == null) List.empty
+            else
+              Using.resource(rs) { cursor =>
+                val buffer = scala.collection.mutable.ListBuffer[ClientSearchResult]()
+                while (cursor.next()) {
+                  buffer += ClientSearchResult(
+                    clientName            = Option(cursor.getString("TRADER_NAME")),
+                    vatRegistrationNumber = cursor.getString("VRN"),
+                    clientReference       = Option(cursor.getString("AGENT_OWN_REF"))
+                  )
+                }
+                buffer.toList
+              }
+
+          ClientSearchResponse(clients, clients.size)
+        }
+      }
+    }
 
   def getTraderByVrn(vrn: String): Future[Option[TradersKnownFacts]] = {
     logger.info(s"Calling stored procedure getTraderByVrn for VRN: $vrn")

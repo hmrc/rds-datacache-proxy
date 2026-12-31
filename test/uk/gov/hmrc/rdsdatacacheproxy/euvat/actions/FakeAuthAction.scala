@@ -29,7 +29,7 @@ class FakeAuthAction @Inject() (bodyParsers: PlayBodyParsers) extends EuVatAuthA
 
   override def invokeBlock[A](request: Request[A], block: AuthenticatedRequest[A] => Future[Result]): Future[Result] =
     block(
-      AuthenticatedRequest(request, "credId", SessionId("sessionId"), "idKey", "idValue")
+      AuthenticatedRequest(request, "credId", SessionId("sessionId"), "AgentRefNo", "idValue")
     )
 
   override protected def executionContext: ExecutionContext = scala.concurrent.ExecutionContext.Implicits.global

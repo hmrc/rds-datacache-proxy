@@ -25,7 +25,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.libs.json.{JsValue, Json}
 import play.api.mvc.Result
 import play.api.test.Helpers.*
-import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.TradersKnownFacts
+import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.{ClientSearchResponse, ClientSearchResult, TradersKnownFacts}
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.services.EuVatService
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.base.SpecBase
 
@@ -34,6 +34,30 @@ import scala.concurrent.Future
 
 class EuVatControllerSpec extends SpecBase with MockitoSugar {
   "EuVatController" - {
+
+    "searchClients" - {
+      "return the clients for a valid name search" in new SetUp {
+        val response = ClientSearchResponse(
+          List(ClientSearchResult(Some("Trader"), "099900001", Some("Client001"))),
+          1
+        )
+
+        when(mockEuVatService.searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC"))
+          .thenReturn(Future.successful(response))
+
+        val result = controller.searchClients(Some("Trader"), None, None, 0, 30, 0, "ASC")(fakeRequest)
+
+        status(result)        shouldBe OK
+        contentAsJson(result) shouldBe Json.toJson(response)
+      }
+
+      "reject requests without exactly one criterion" in new SetUp {
+        val result = controller.searchClients(Some("Trader"), Some("099900001"), None, 0, 30, 0, "ASC")(fakeRequest)
+
+        status(result) shouldBe BAD_REQUEST
+        verifyNoInteractions(mockEuVatService)
+      }
+    }
 
     "retrieveTraderKnownFacts" - {
       "return 200 and a successful response when DB returns records" in new SetUp {

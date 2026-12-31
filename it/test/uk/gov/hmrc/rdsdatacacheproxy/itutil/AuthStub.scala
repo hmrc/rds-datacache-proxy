@@ -63,6 +63,32 @@ object AuthStub:
         )
     )
 
+  def authorisedEuvatAgent(): StubMapping =
+    stubFor(
+      post(urlPathEqualTo("/auth/authorise"))
+        .willReturn(
+          aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody(
+              """{
+                |  "internalId": "testId",
+                |  "allEnrolments": [
+                |    {
+                |      "key": "HMCE-VAT-AGNT",
+                |      "identifiers": [{ "key": "AgentRefNo", "value": "agent-ref" }],
+                |      "state": "Activated"
+                |    }
+                |  ],
+                |  "affinityGroup": "Agent",
+                |  "credentialRole": "User",
+                |  "credentials": { "providerId": "testCredId", "providerType": "GovernmentGateway" },
+                |  "optionalCredentials": { "providerId": "testCredId", "providerType": "GovernmentGateway" }
+                |}""".stripMargin
+            )
+        )
+    )
+
   def unauthorised(): StubMapping =
     stubFor(
       post(urlPathMatching("/auth/authorise"))

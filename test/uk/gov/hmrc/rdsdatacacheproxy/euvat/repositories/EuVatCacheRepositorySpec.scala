@@ -106,6 +106,46 @@ class EuVatCacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeAndA
     result shouldBe Some(knownFactsResponse)
   }
 
+  "searchClients" should "use GetClientsByNameSp and map the client cursor" in {
+    when(mockCallableStatement.getObject(7, classOf[ResultSet])).thenReturn(mockResultSet)
+    when(mockResultSet.next()).thenReturn(true, false)
+    when(mockResultSet.getString("TRADER_NAME")).thenReturn("Trader")
+    when(mockResultSet.getString("VRN")).thenReturn("099900001")
+    when(mockResultSet.getString("AGENT_OWN_REF")).thenReturn("Client001")
+
+    val result = repository
+      .searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC")
+      .futureValue
+
+    result.totalCount                         shouldBe 1
+    result.clients.head.vatRegistrationNumber shouldBe "099900001"
+    verify(mockConnection).prepareCall("{call GetClientsByNameSp(?, ?, ?, ?, ?, ?, ?)}")
+    verify(mockCallableStatement).setString(1, "credId")
+    verify(mockCallableStatement).setString(2, "Trader")
+    verify(mockCallableStatement).setInt(5, 0)
+  }
+
+  "searchClients" should "use GetClientByVRNSp for a VRN search" in {
+    when(mockCallableStatement.getObject(3, classOf[ResultSet])).thenReturn(mockResultSet)
+    when(mockResultSet.next()).thenReturn(false)
+
+    repository.searchClients("credId", None, Some("099900001"), None, 0, 30, "ASC").futureValue
+
+    verify(mockConnection).prepareCall("{call GetClientByVRNSp(?, ?, ?)}")
+    verify(mockCallableStatement).setString(2, "099900001")
+  }
+
+  "searchClients" should "use GetClientsByAgentsOwnRefSp for an agent reference search" in {
+    when(mockCallableStatement.getObject(7, classOf[ResultSet])).thenReturn(mockResultSet)
+    when(mockResultSet.next()).thenReturn(false)
+
+    repository.searchClients("credId", None, None, Some("Client001"), 0, 30, "DESC").futureValue
+
+    verify(mockConnection).prepareCall("{call GetClientsByAgentsOwnRefSp(?, ?, ?, ?, ?, ?, ?)}")
+    verify(mockCallableStatement).setString(2, "Client001")
+    verify(mockCallableStatement).setString(6, "DESC")
+  }
+
   "getTraderByVrn" should "return None" in {
     val vrn = "123"
     // Mocking stored procedure behavior for pTotalRecords and pDDSummary

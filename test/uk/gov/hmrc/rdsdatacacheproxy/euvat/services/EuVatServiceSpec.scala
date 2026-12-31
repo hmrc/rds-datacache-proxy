@@ -22,7 +22,7 @@ import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import org.scalatestplus.mockito.MockitoSugar
-import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.TradersKnownFacts
+import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.{ClientSearchResponse, ClientSearchResult, TradersKnownFacts}
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.repositories.EuVatCacheRepository
 
 import java.time.LocalDateTime
@@ -55,6 +55,14 @@ class EuVatServiceSpec extends AnyWordSpec with Matchers with ScalaFutures with 
     )
 
   "EuVatService" should:
+    "search clients using the agent credential" in:
+      val response = ClientSearchResponse(List(ClientSearchResult(Some("Trader"), "099900001", Some("Client001"))), 1)
+      when(mockConnector.searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC"))
+        .thenReturn(Future.successful(response))
+
+      service.searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC").futureValue shouldBe response
+      verify(mockConnector).searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC")
+
     "succeed" when:
       "retrieving no Known facts" in:
         when(mockConnector.getTraderByVrn(any()))
