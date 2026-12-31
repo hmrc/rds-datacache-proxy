@@ -44,4 +44,11 @@ class EuVatService @Inject() (euVatCacheRepository: EuVatCacheRepository) extend
       gracePeriod
     )
   }
+
+  def hasClient(credentialId: String, vrn: String): Future[Boolean] = {
+    logger.info(s"Calling repository to check hasClient for VRN: $vrn")
+
+    euVatCacheRepository.hasClient(credentialId, vrn)
+  }
+
 }

@@ -196,3 +196,22 @@ class EuVatServiceSpec extends AnyWordSpec with Matchers with ScalaFutures with 
         val thrown = result.failed.futureValue
 
         thrown shouldBe exception
+
+  "hasClient" should:
+
+    "return true when the repository finds the client" in:
+      when(mockConnector.hasClient("cred-123", "123456789")).thenReturn(Future.successful(true))
+
+      service.hasClient("cred-123", "123456789").futureValue shouldBe true
+      verify(mockConnector).hasClient("cred-123", "123456789")
+
+    "return false when the repository does not find the client" in:
+      when(mockConnector.hasClient("cred-123", "987654321")).thenReturn(Future.successful(false))
+
+      service.hasClient("cred-123", "987654321").futureValue shouldBe false
+
+    "fail when the repository throws an exception" in:
+      val exception = new RuntimeException("Database error")
+      when(mockConnector.hasClient("cred-123", "111111111")).thenReturn(Future.failed(exception))
+
+      service.hasClient("cred-123", "111111111").failed.futureValue shouldBe exception

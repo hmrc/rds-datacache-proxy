@@ -267,6 +267,63 @@ class EuVatControllerSpec extends SpecBase with MockitoSugar {
 
     }
 
+    "hasClient" - {
+
+      val credentialId = "cred-123"
+      val vrn = "123456789"
+
+      "return 200 with exists true when the client is in the agent's list" in new SetUp {
+        when(mockEuVatService.hasClient(credentialId, vrn)).thenReturn(Future.successful(true))
+
+        val result: Future[Result] = controller.hasClient(credentialId, vrn)(fakeRequest)
+
+        status(result)        shouldBe OK
+        contentType(result)   shouldBe Some("application/json")
+        contentAsJson(result) shouldBe Json.obj("exists" -> true)
+      }
+
+      "return 200 with exists false when the client is not in the agent's list" in new SetUp {
+        when(mockEuVatService.hasClient(credentialId, vrn)).thenReturn(Future.successful(false))
+
+        val result: Future[Result] = controller.hasClient(credentialId, vrn)(fakeRequest)
+
+        status(result)        shouldBe OK
+        contentAsJson(result) shouldBe Json.obj("exists" -> false)
+      }
+
+      "return 400 when credentialId is blank" in new SetUp {
+        val result: Future[Result] = controller.hasClient("  ", vrn)(fakeRequest)
+
+        status(result)        shouldBe BAD_REQUEST
+        contentAsJson(result) shouldBe Json.obj("error" -> "credentialId and vrn must be provided")
+        verifyNoInteractions(mockEuVatService)
+      }
+
+      "return 400 when vrn is blank" in new SetUp {
+        val result: Future[Result] = controller.hasClient(credentialId, "")(fakeRequest)
+
+        status(result) shouldBe BAD_REQUEST
+        verifyNoInteractions(mockEuVatService)
+      }
+
+      "return 400 when vrn is not numeric" in new SetUp {
+        val result: Future[Result] = controller.hasClient(credentialId, "GB123")(fakeRequest)
+
+        status(result)        shouldBe BAD_REQUEST
+        contentAsJson(result) shouldBe Json.obj("error" -> "vrn must be numeric")
+        verifyNoInteractions(mockEuVatService)
+      }
+
+      "return 500 when the database call fails" in new SetUp {
+        when(mockEuVatService.hasClient(credentialId, vrn)).thenReturn(Future.failed(new RuntimeException("DB error")))
+
+        val result: Future[Result] = controller.hasClient(credentialId, vrn)(fakeRequest)
+
+        status(result)        shouldBe INTERNAL_SERVER_ERROR
+        contentAsJson(result) shouldBe Json.obj("error" -> "Failed to check client authorisation")
+      }
+    }
+
   }
 
   private class SetUp {
