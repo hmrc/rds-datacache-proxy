@@ -18,40 +18,32 @@ package uk.gov.hmrc.rdsdatacacheproxy.euvat.controllers
 
 import org.mockito.Mockito.*
 import play.api.libs.json.Json
-import play.api.mvc.*
 import play.api.test.Helpers.*
-import uk.gov.hmrc.rdsdatacacheproxy.euvat.actions.{AgentAuthAction, AgentAuthenticatedRequest}
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.base.SpecBase
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.{AgentClient, AgentClientList}
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.services.AgentClientListService
 
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.Future
 
 class AgentClientListControllerSpec extends SpecBase {
   private class Setup {
     val service = mock[AgentClientListService]
-    val auth = new AgentAuthAction {
-      override def parser: BodyParser[AnyContent] = bodyParsers.defaultBodyParser
-      override protected def executionContext: ExecutionContext = ec
-      override def invokeBlock[A](request: Request[A], block: AgentAuthenticatedRequest[A] => Future[Result]): Future[Result] =
-        block(AgentAuthenticatedRequest(request, "agent-credential"))
-    }
-    val controller = new AgentClientListController(auth, service, cc)
+    val controller = new AgentClientListController(fakeAuthAction, service, cc)
   }
 
   "getAllClients" - {
     "returns clients for the authenticated agent and requested page" in new Setup {
       val clients = AgentClientList(List(AgentClient(Some("Example"), "012345678", Some("reference"))), 11)
-      when(service.getAllClients("agent-credential", 10, 10)).thenReturn(Future.successful(clients))
+      when(service.getAllClients("credId", 10, 10)).thenReturn(Future.successful(clients))
       val result = controller.getAllClients(10, 10)(fakeRequest)
       status(result) mustBe OK
       contentAsJson(result) mustBe Json.toJson(clients)
-      verify(service).getAllClients("agent-credential", 10, 10)
+      verify(service).getAllClients("credId", 10, 10)
     }
 
     "returns an empty result for an agent with no clients" in new Setup {
       val clients = AgentClientList(Nil, 0)
-      when(service.getAllClients("agent-credential", 0, 10)).thenReturn(Future.successful(clients))
+      when(service.getAllClients("credId", 0, 10)).thenReturn(Future.successful(clients))
       val result = controller.getAllClients(0, 10)(fakeRequest)
       status(result) mustBe OK
       contentAsJson(result) mustBe Json.toJson(clients)
@@ -64,7 +56,7 @@ class AgentClientListControllerSpec extends SpecBase {
     }
 
     "returns an error when the service fails" in new Setup {
-      when(service.getAllClients("agent-credential", 0, 10)).thenReturn(Future.failed(new RuntimeException("database failure")))
+      when(service.getAllClients("credId", 0, 10)).thenReturn(Future.failed(new RuntimeException("database failure")))
       status(controller.getAllClients(0, 10)(fakeRequest)) mustBe INTERNAL_SERVER_ERROR
     }
   }

@@ -43,7 +43,18 @@ object AuthStub:
         )
     )
 
-  def authorisedAgent(): StubMapping =
+  def authorisedAgent(euVatEnrolled: Boolean = false): StubMapping = {
+    val enrolments =
+      if (euVatEnrolled)
+        """[
+          |  {
+          |    "key": "HMCE-VAT-AGNT",
+          |    "identifiers": [{ "key": "AgentRefNo", "value": "testAgentRef" }],
+          |    "state": "Activated"
+          |  }
+          |]""".stripMargin
+      else "[]"
+
     stubFor(
       post(urlPathEqualTo("/auth/authorise"))
         .willReturn(
@@ -53,7 +64,34 @@ object AuthStub:
             .withBody(
               """{
                 |  "internalId": "testId",
-                |  "allEnrolments": [],
+                |  "allEnrolments": %s,
+                |  "affinityGroup": "Agent",
+                |  "credentialRole": "User",
+                |  "credentials": { "providerId": "testCredId", "providerType": "GovernmentGateway" },
+                |  "optionalCredentials": { "providerId": "testCredId", "providerType": "GovernmentGateway" }
+                |}""".stripMargin.format(enrolments)
+            )
+        )
+    )
+  }
+
+  def authorisedEuVatAgent(): StubMapping =
+    stubFor(
+      post(urlPathEqualTo("/auth/authorise"))
+        .willReturn(
+          aResponse()
+            .withStatus(200)
+            .withHeader("Content-Type", "application/json")
+            .withBody(
+              """{
+                |  "internalId": "testId",
+                |  "allEnrolments": [
+                |    {
+                |      "key": "HMCE-VAT-AGNT",
+                |      "identifiers": [{ "key": "AgentRefNo", "value": "agent-ref" }],
+                |      "state": "Activated"
+                |    }
+                |  ],
                 |  "affinityGroup": "Agent",
                 |  "credentialRole": "User",
                 |  "credentials": { "providerId": "testCredId", "providerType": "GovernmentGateway" },

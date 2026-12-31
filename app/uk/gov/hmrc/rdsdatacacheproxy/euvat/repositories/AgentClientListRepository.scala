@@ -45,9 +45,9 @@ class AgentClientListRepository @Inject() (@NamedDatabase("euvat") db: Database)
           val result = ListBuffer.empty[AgentClient]
           while (cursor.next()) {
             result += AgentClient(
-              clientName = Option(cursor.getString("TRADER_NAME")),
+              clientName            = Option(cursor.getString("TRADER_NAME")),
               vatRegistrationNumber = cursor.getString("VRN"),
-              clientReference = Option(cursor.getString("AGENT_OWN_REF"))
+              clientReference       = Option(cursor.getString("AGENT_OWN_REF"))
             )
           }
           result.toList
