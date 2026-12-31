@@ -32,9 +32,15 @@ class EuVatService @Inject() (euVatCacheRepository: EuVatCacheRepository) extend
     agentRef: Option[String],
     start: Int,
     count: Int,
+    sort: Int,
     order: String
   ): Future[ClientSearchResponse] =
-    euVatCacheRepository.searchClients(credentialId, name, vrn, agentRef, start, count, order)
+    (name, vrn, agentRef) match {
+      case (Some(value), None, None) => euVatCacheRepository.searchClientsByName(credentialId, value, start, count, sort, order)
+      case (None, Some(value), None) => euVatCacheRepository.searchClientsByVrn(credentialId, value)
+      case (None, None, Some(value)) => euVatCacheRepository.searchClientsByAgentRef(credentialId, value, start, count, sort, order)
+      case _                         => Future.failed(new IllegalArgumentException("Provide exactly one client search criterion"))
+    }
 
   def retrieveTraderByVrn(vrn: String): Future[Option[TradersKnownFacts]] = {
     logger.info(s"Calling repository for VRN: $vrn")

@@ -57,11 +57,27 @@ class EuVatServiceSpec extends AnyWordSpec with Matchers with ScalaFutures with 
   "EuVatService" should:
     "search clients using the agent credential" in:
       val response = ClientSearchResponse(List(ClientSearchResult(Some("Trader"), "099900001", Some("Client001"))), 1)
-      when(mockConnector.searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC"))
+      when(mockConnector.searchClientsByName("credId", "Trader", 0, 30, 2, "ASC"))
         .thenReturn(Future.successful(response))
 
-      service.searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC").futureValue shouldBe response
-      verify(mockConnector).searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC")
+      service.searchClients("credId", Some("Trader"), None, None, 0, 30, 2, "ASC").futureValue shouldBe response
+      verify(mockConnector).searchClientsByName("credId", "Trader", 0, 30, 2, "ASC")
+
+    "search clients by VRN" in:
+      val response = ClientSearchResponse(Nil, 0)
+      when(mockConnector.searchClientsByVrn("credId", "099900001")).thenReturn(Future.successful(response))
+      service.searchClients("credId", None, Some("099900001"), None, 0, 30, 1, "ASC").futureValue shouldBe response
+      verify(mockConnector).searchClientsByVrn("credId", "099900001")
+
+    "search clients by agent reference" in:
+      val response = ClientSearchResponse(Nil, 0)
+      when(mockConnector.searchClientsByAgentRef("credId", "Client001", 10, 20, 2, "DESC"))
+        .thenReturn(Future.successful(response))
+      service.searchClients("credId", None, None, Some("Client001"), 10, 20, 2, "DESC").futureValue shouldBe response
+      verify(mockConnector).searchClientsByAgentRef("credId", "Client001", 10, 20, 2, "DESC")
+
+    "reject invalid search criteria" in:
+      service.searchClients("credId", None, None, None, 0, 30, 0, "ASC").failed.futureValue shouldBe a[IllegalArgumentException]
 
     "succeed" when:
       "retrieving no Known facts" in:

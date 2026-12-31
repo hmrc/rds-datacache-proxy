@@ -60,7 +60,7 @@ class ClientSearchControllerISpec
   "GET /euvat/agent/client-list/search" should {
     "search by client name using the authenticated credential" in {
       AuthStub.authorisedEuvatAgent()
-      when(repository.searchClients("testCredId", Some("Trader Name"), None, None, 0, 30, "ASC"))
+      when(repository.searchClientsByName("testCredId", "Trader Name", 0, 30, 0, "ASC"))
         .thenReturn(Future.successful(response))
 
       val result =
@@ -68,31 +68,31 @@ class ClientSearchControllerISpec
 
       result.status mustBe OK
       result.json.as[ClientSearchResponse] mustBe response
-      verify(repository).searchClients("testCredId", Some("Trader Name"), None, None, 0, 30, "ASC")
+      verify(repository).searchClientsByName("testCredId", "Trader Name", 0, 30, 0, "ASC")
     }
 
     "search by VRN and preserve leading zeroes" in {
       AuthStub.authorisedEuvatAgent()
-      when(repository.searchClients("testCredId", None, Some("099900001"), None, 0, 30, "ASC"))
+      when(repository.searchClientsByVrn("testCredId", "099900001"))
         .thenReturn(Future.successful(response))
 
       val result = get(s"$endpoint?vrn=099900001&sort=1").futureValue
 
       result.status mustBe OK
       result.json.as[ClientSearchResponse].clients.head.vatRegistrationNumber mustBe "099900001"
-      verify(repository).searchClients("testCredId", None, Some("099900001"), None, 0, 30, "ASC")
+      verify(repository).searchClientsByVrn("testCredId", "099900001")
     }
 
     "search by agent-owned reference" in {
       AuthStub.authorisedEuvatAgent()
-      when(repository.searchClients("testCredId", None, None, Some("Client001"), 10, 20, "DESC"))
+      when(repository.searchClientsByAgentRef("testCredId", "Client001", 10, 20, 2, "DESC"))
         .thenReturn(Future.successful(response))
 
       val result =
         get(s"$endpoint?agent_ref=Client001&start=10&count=20&sort=2&order=DESC").futureValue
 
       result.status mustBe OK
-      verify(repository).searchClients("testCredId", None, None, Some("Client001"), 10, 20, "DESC")
+      verify(repository).searchClientsByAgentRef("testCredId", "Client001", 10, 20, 2, "DESC")
     }
 
     "reject multiple search criteria" in {

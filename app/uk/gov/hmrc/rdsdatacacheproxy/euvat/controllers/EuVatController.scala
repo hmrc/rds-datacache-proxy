@@ -51,7 +51,7 @@ class EuVatController @Inject() (authorise: EuVatAuthAction, euVatService: EuVat
       Future.successful(BadRequest(Json.obj("error" -> "Invalid pagination or sort parameters")))
     } else {
       euVatService
-        .searchClients(request.credId, name, vrn, agentRef, start, count, order)
+        .searchClients(request.credId, name, vrn, agentRef, start, count, sort, order)
         .map(response => Ok(Json.toJson(response)))
         .recover { case ex: Exception =>
           logger.error("Error while searching EU VAT clients", ex)

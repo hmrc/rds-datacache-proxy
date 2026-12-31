@@ -42,7 +42,7 @@ class EuVatControllerSpec extends SpecBase with MockitoSugar {
           1
         )
 
-        when(mockEuVatService.searchClients("credId", Some("Trader"), None, None, 0, 30, "ASC"))
+        when(mockEuVatService.searchClients("credId", Some("Trader"), None, None, 0, 30, 0, "ASC"))
           .thenReturn(Future.successful(response))
 
         val result = controller.searchClients(Some("Trader"), None, None, 0, 30, 0, "ASC")(fakeRequest)

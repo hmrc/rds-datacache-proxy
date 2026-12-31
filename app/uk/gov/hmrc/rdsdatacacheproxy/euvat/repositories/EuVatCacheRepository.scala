@@ -21,73 +21,70 @@ import play.api.Logging
 import play.api.db.{Database, NamedDatabase}
 import uk.gov.hmrc.rdsdatacacheproxy.euvat.models.responses.{ClientSearchResponse, ClientSearchResult, TradersKnownFacts}
 
-import java.sql.ResultSet
+import java.sql.{ResultSet, SQLException}
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Using
 
 class EuVatCacheRepository @Inject() (@NamedDatabase("euvat") db: Database)(implicit ec: ExecutionContext) extends Logging {
 
-  def searchClients(
+  def searchClientsByName(
     credentialId: String,
-    name: Option[String],
-    vrn: Option[String],
-    agentRef: Option[String],
+    name: String,
     start: Int,
     count: Int,
+    sort: Int,
     order: String
+  ): Future[ClientSearchResponse] =
+    searchClients("{call EUVAT_CLIENT_SEARCH.get_clients_by_name(?, ?, ?, ?, ?, ?, ?, ?, ?)}", credentialId, name, Some((start, count, sort, order)))
+
+  def searchClientsByVrn(credentialId: String, vrn: String): Future[ClientSearchResponse] =
+    searchClients("{call EUVAT_CLIENT_SEARCH.get_client_by_vrn(?, ?, ?, ?)}", credentialId, vrn, None)
+
+  def searchClientsByAgentRef(
+    credentialId: String,
+    agentRef: String,
+    start: Int,
+    count: Int,
+    sort: Int,
+    order: String
+  ): Future[ClientSearchResponse] =
+    searchClients("{call EUVAT_CLIENT_SEARCH.get_clients_by_agent_own_ref(?, ?, ?, ?, ?, ?, ?, ?, ?)}",
+                  credentialId,
+                  agentRef,
+                  Some((start, count, sort, order))
+                 )
+
+  private def searchClients(
+    sql: String,
+    credentialId: String,
+    criterion: String,
+    pagination: Option[(Int, Int, Int, String)]
   ): Future[ClientSearchResponse] =
     Future {
       db.withConnection { connection =>
-        val (sql, bindInputs, bindCursorAt) = (name, vrn, agentRef) match {
-          case (Some(value), None, None) =>
-            (
-              "{call GetClientsByNameSp(?, ?, ?, ?, ?, ?, ?)}",
-              (stmt: java.sql.CallableStatement) => {
-                stmt.setString(1, credentialId)
-                stmt.setString(2, value)
-                stmt.setInt(3, start)
-                stmt.setInt(4, count)
-                stmt.setInt(5, 0)
-                stmt.setString(6, order)
-              },
-              7
-            )
-          case (None, Some(value), None) =>
-            (
-              "{call GetClientByVRNSp(?, ?, ?)}",
-              (stmt: java.sql.CallableStatement) => {
-                stmt.setString(1, credentialId)
-                stmt.setString(2, value)
-              },
-              3
-            )
-          case (None, None, Some(value)) =>
-            (
-              "{call GetClientsByAgentsOwnRefSp(?, ?, ?, ?, ?, ?, ?)}",
-              (stmt: java.sql.CallableStatement) => {
-                stmt.setString(1, credentialId)
-                stmt.setString(2, value)
-                stmt.setInt(3, start)
-                stmt.setInt(4, count)
-                stmt.setInt(5, 0)
-                stmt.setString(6, order)
-              },
-              7
-            )
-          case _ =>
-            throw new IllegalArgumentException("Provide exactly one client search criterion")
-        }
-
         Using.resource(connection.prepareCall(sql)) { stmt =>
-          bindInputs(stmt)
-          stmt.registerOutParameter(bindCursorAt, OracleTypes.CURSOR)
+          stmt.setString(1, credentialId)
+          stmt.setString(2, criterion)
+          pagination.foreach { case (start, count, sort, order) =>
+            stmt.setInt(3, start)
+            stmt.setInt(4, count)
+            stmt.setInt(5, sort)
+            stmt.setString(6, order)
+            stmt.registerOutParameter(7, OracleTypes.NUMBER)
+          }
+          val clientCursorIndex = if (pagination.isDefined) 8 else 3
+          val lettersCursorIndex = clientCursorIndex + 1
+          stmt.registerOutParameter(clientCursorIndex, OracleTypes.CURSOR)
+          stmt.registerOutParameter(lettersCursorIndex, OracleTypes.CURSOR)
           stmt.execute()
 
-          val rs = stmt.getObject(bindCursorAt, classOf[ResultSet])
-          val clients =
-            if (rs == null) List.empty
-            else
+          val letters = stmt.getObject(lettersCursorIndex, classOf[ResultSet])
+          if (letters == null) throw new SQLException("Client starting letters cursor was null")
+          Using.resource(letters) { _ =>
+            val rs = stmt.getObject(clientCursorIndex, classOf[ResultSet])
+            if (rs == null) throw new SQLException("Client search cursor was null")
+            val clients =
               Using.resource(rs) { cursor =>
                 val buffer = scala.collection.mutable.ListBuffer[ClientSearchResult]()
                 while (cursor.next()) {
@@ -99,8 +96,15 @@ class EuVatCacheRepository @Inject() (@NamedDatabase("euvat") db: Database)(impl
                 }
                 buffer.toList
               }
-
-          ClientSearchResponse(clients, clients.size)
+            val totalCount = pagination match {
+              case Some(_) =>
+                val total = stmt.getInt(7)
+                if (stmt.wasNull()) throw new SQLException("Client count was null")
+                total
+              case None => clients.size
+            }
+            ClientSearchResponse(clients, totalCount)
+          }
         }
       }
     }
