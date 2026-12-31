@@ -30,6 +30,36 @@ class EuVatController @Inject() (authorise: EuVatAuthAction, euVatService: EuVat
     extends BackendController(cc)
     with Logging {
 
+  def searchClients(
+    name: Option[String],
+    vrn: Option[String],
+    agentRef: Option[String],
+    start: Int,
+    count: Int,
+    sort: Int,
+    order: String
+  ): Action[AnyContent] = authorise.async { implicit request =>
+    val criteria = List(name, vrn, agentRef).flatten
+    val validSort = sort >= 0 && sort <= 2
+    val validOrder = Set("ASC", "DESC").contains(order)
+
+    if (!Set("AgentRefNo", "VATAgentRefNo").contains(request.identifierName)) {
+      Future.successful(Forbidden(Json.obj("error" -> "Agent access required")))
+    } else if (criteria.size != 1 || criteria.headOption.exists(_.trim.isEmpty)) {
+      Future.successful(BadRequest(Json.obj("error" -> "Provide exactly one non-empty search criterion")))
+    } else if (start < 0 || count <= 0 || !validSort || !validOrder) {
+      Future.successful(BadRequest(Json.obj("error" -> "Invalid pagination or sort parameters")))
+    } else {
+      euVatService
+        .searchClients(request.credId, name, vrn, agentRef, start, count, sort, order)
+        .map(response => Ok(Json.toJson(response)))
+        .recover { case ex: Exception =>
+          logger.error("Error while searching EU VAT clients", ex)
+          InternalServerError(Json.obj("error" -> "Failed to search EU VAT clients"))
+        }
+    }
+  }
+
   def retrieveTraderByVrn: Action[AnyContent] =
     authorise.async:
       implicit request =>

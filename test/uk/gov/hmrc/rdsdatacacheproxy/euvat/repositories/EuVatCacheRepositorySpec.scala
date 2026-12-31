@@ -106,6 +106,98 @@ class EuVatCacheRepositorySpec extends AnyFlatSpec with Matchers with BeforeAndA
     result shouldBe Some(knownFactsResponse)
   }
 
+  "searchClientsByName" should "map clients and use the total count from the package" in {
+    val letters = mock(classOf[ResultSet])
+    when(mockCallableStatement.getObject(8, classOf[ResultSet])).thenReturn(mockResultSet)
+    when(mockCallableStatement.getObject(9, classOf[ResultSet])).thenReturn(letters)
+    when(mockCallableStatement.getInt(7)).thenReturn(45)
+    when(mockResultSet.next()).thenReturn(true, false)
+    when(mockResultSet.getString("TRADER_NAME")).thenReturn("Trader")
+    when(mockResultSet.getString("VRN")).thenReturn("099900001")
+    when(mockResultSet.getString("AGENT_OWN_REF")).thenReturn("Client001")
+
+    val result = repository
+      .searchClientsByName("credId", "Trader", 10, 30, 2, "ASC")
+      .futureValue
+
+    result.totalCount                         shouldBe 45
+    result.clients.head.vatRegistrationNumber shouldBe "099900001"
+    verify(mockConnection).prepareCall("{call EUVAT_CLIENT_SEARCH.get_clients_by_name(?, ?, ?, ?, ?, ?, ?, ?, ?)}")
+    verify(mockCallableStatement).setString(1, "credId")
+    verify(mockCallableStatement).setString(2, "Trader")
+    verify(mockCallableStatement).setInt(3, 10)
+    verify(mockCallableStatement).setInt(4, 30)
+    verify(mockCallableStatement).setInt(5, 2)
+    verify(mockCallableStatement).setString(6, "ASC")
+    verify(mockCallableStatement).registerOutParameter(7, OracleTypes.NUMBER)
+    verify(mockCallableStatement).registerOutParameter(8, OracleTypes.CURSOR)
+    verify(mockCallableStatement).registerOutParameter(9, OracleTypes.CURSOR)
+    verify(mockResultSet).close()
+    verify(letters).close()
+    verify(mockCallableStatement).close()
+  }
+
+  "searchClientsByVrn" should "use the VRN procedure and count its results" in {
+    val letters = mock(classOf[ResultSet])
+    when(mockCallableStatement.getObject(3, classOf[ResultSet])).thenReturn(mockResultSet)
+    when(mockCallableStatement.getObject(4, classOf[ResultSet])).thenReturn(letters)
+    when(mockResultSet.next()).thenReturn(true, false)
+    when(mockResultSet.getString("VRN")).thenReturn("099900001")
+
+    val result = repository.searchClientsByVrn("credId", "099900001").futureValue
+
+    result.totalCount                         shouldBe 1
+    result.clients.head.vatRegistrationNumber shouldBe "099900001"
+    verify(mockConnection).prepareCall("{call EUVAT_CLIENT_SEARCH.get_client_by_vrn(?, ?, ?, ?)}")
+    verify(mockCallableStatement).setString(1, "credId")
+    verify(mockCallableStatement).setString(2, "099900001")
+    verify(mockCallableStatement).registerOutParameter(3, OracleTypes.CURSOR)
+    verify(mockCallableStatement).registerOutParameter(4, OracleTypes.CURSOR)
+    verify(mockResultSet).close()
+    verify(letters).close()
+  }
+
+  "searchClientsByAgentRef" should "use the agent reference procedure and its total count" in {
+    val letters = mock(classOf[ResultSet])
+    when(mockCallableStatement.getObject(8, classOf[ResultSet])).thenReturn(mockResultSet)
+    when(mockCallableStatement.getObject(9, classOf[ResultSet])).thenReturn(letters)
+    when(mockCallableStatement.getInt(7)).thenReturn(12)
+    when(mockResultSet.next()).thenReturn(false)
+
+    val result = repository.searchClientsByAgentRef("credId", "Client001", 10, 20, 1, "DESC").futureValue
+
+    result.totalCount shouldBe 12
+    verify(mockConnection).prepareCall("{call EUVAT_CLIENT_SEARCH.get_clients_by_agent_own_ref(?, ?, ?, ?, ?, ?, ?, ?, ?)}")
+    verify(mockCallableStatement).setString(2, "Client001")
+    verify(mockCallableStatement).setInt(3, 10)
+    verify(mockCallableStatement).setInt(4, 20)
+    verify(mockCallableStatement).setInt(5, 1)
+    verify(mockCallableStatement).setString(6, "DESC")
+    verify(letters).close()
+  }
+
+  "searchClientsByName" should "close both cursors when mapping fails" in {
+    val letters = mock(classOf[ResultSet])
+    val error = new java.sql.SQLException("cursor error")
+    when(mockCallableStatement.getObject(8, classOf[ResultSet])).thenReturn(mockResultSet)
+    when(mockCallableStatement.getObject(9, classOf[ResultSet])).thenReturn(letters)
+    when(mockResultSet.next()).thenThrow(error)
+
+    repository.searchClientsByName("credId", "Trader", 0, 30, 0, "ASC").failed.futureValue shouldBe error
+
+    verify(mockResultSet).close()
+    verify(letters).close()
+    verify(mockCallableStatement).close()
+  }
+
+  it should "reject a null client cursor rather than reporting no clients" in {
+    val letters = mock(classOf[ResultSet])
+    when(mockCallableStatement.getObject(9, classOf[ResultSet])).thenReturn(letters)
+
+    repository.searchClientsByName("credId", "Trader", 0, 30, 0, "ASC").failed.futureValue shouldBe a[java.sql.SQLException]
+    verify(letters).close()
+  }
+
   "getTraderByVrn" should "return None" in {
     val vrn = "123"
     // Mocking stored procedure behavior for pTotalRecords and pDDSummary
